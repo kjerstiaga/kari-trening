@@ -22,6 +22,7 @@ Etter første åpning starter appen også uten nett. Fontene lagres første gang
 
 | Fane | Innhold |
 |------|---------|
+| **I dag** | Startsiden. Morgensjekk med energiscore og søvnpoengsum fra Samsung Health og egen følelse fra 1 til 10. Det laveste tallet gir dagen en farge, og appen foreslår trening, ambisjon, fokusblokker og kveldstider. Alt kan overstyres. Se [I dag](#i-dag). |
 | **Økt** | Dagens økt etter ukeplanen, eller en annen du velger. Tidtaker, hvile, sett og reps, vekt med forslag, lyd og vibrasjon. Skjermen holdes våken under økta. Tale og toner leder deg, se [Lyd og tale](#lyd-og-tale). |
 | **Uke** | 12-ukers plan i tre faser (Grunnlag, Tung, Hypertrofi) og en vanlig uke. |
 | **Logg** | Nakke- og skulderminutter mot ukemålet, daglige rutiner, manuell registrering, siste økter, progresjon på hovedløftene og sikkerhetskopi. |
@@ -37,6 +38,24 @@ Appen har to designsystemer. **Kraft** er standard: varm og lys palett, Atkinson
 Uke 1 startet mandag 19. oktober 2026. Startdatoen står i funksjonen `curWeek()` i `index.html`.
 
 ---
+
+## I dag
+
+Morgensjekken tar under et halvt minutt. Dagen får farge etter det laveste av de tre tallene:
+
+| Farge | Når | Trening | Ambisjon | Fokusblokker |
+|-------|-----|---------|----------|--------------|
+| Grønn | Energi minst 70, søvn minst 60 og følelse minst 6 | Dagens planlagte økt | Full dag | 3 × 30 min |
+| Gul | Alt mellom grønn og rød | Rolig økt, for eksempel qi gong i stedet for styrke | Halv dag | 2 × 25 min |
+| Rød | Energi under 50, søvn under 40 eller følelse 3 eller lavere | Vagus-flyt | Bare ett anker | Ingen |
+
+- **Overstyring:** alle forslag kan endres. Det du velger selv, merkes «Valgt selv», og appen viser hvor ofte du har overstyrt de siste fire ukene.
+- **Morgenrutine:** medisin, opp kl. 08, ute i frisk luft og strekk. Medisinpunktet er markert til det er krysset av. Selve påminnelsen ligger som alarm på telefonen, fordi en nettapp ikke kan varsle sikkert når den er lukket.
+- **Fokusblokker:** hver blokk starter med 2½ minutt vagus-oppvarming og viser bare én oppgave.
+- **Kveld:** skjerm av kl. 23 og i seng kl. 00, med mulighet til å flytte en halvtime for én kveld.
+- **Brainwave:** lenke til coachen når du står fast.
+
+Grensene er et utgangspunkt, ikke medisinske råd. Planen er å bytte dem ut med din egen baseline når import fra Samsung Health er på plass.
 
 ## Egen økt
 

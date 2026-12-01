@@ -314,6 +314,24 @@ svg .rib{fill:var(--m);opacity:.3}
 }
 [hidden]{display:none!important}
 img{max-width:100%}
+/* I dag */
+:root{--dg-g:#4CC38A;--dg-y:#F2B84B;--dg-r:#F07862}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--dg-g:#1F8A5B;--dg-y:#A86F00;--dg-r:#C0392B}}
+:root[data-theme="light"]{--dg-g:#1F8A5B;--dg-y:#A86F00;--dg-r:#C0392B}
+.dg-lbl{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0}
+.dg-scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
+.dg-scale .btn{padding:0;min-width:0;font-variant-numeric:tabular-nums;font-size:1.05rem}
+.dg-ends{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:.85rem;color:var(--mut)}
+.dg-col{border-left:8px solid var(--m)}
+.dg-colname{display:flex;align-items:center;gap:10px;font-size:clamp(1.4rem,4vw,1.8rem);margin-top:4px}
+.dg-colname i{display:inline-block;width:18px;height:18px;border-radius:50%;background:var(--m);flex:none}
+.dg-sug h3{margin-top:4px;font-size:1.2rem}
+.ovr{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;border:1px solid var(--ctl);font-family:var(--f-mono);font-size:.7rem;letter-spacing:.04em;vertical-align:middle;color:var(--fg);font-weight:500}
+.dg-rt{display:grid;margin:8px 0 4px}
+.dg-hot{border-left:4px solid var(--acc);padding-left:10px;border-radius:4px}
+.dg-clock{font-family:var(--f-mono);font-size:clamp(2.4rem,9vw,3.4rem);font-variant-numeric:tabular-nums;line-height:1.1;margin:6px 0 0}
+.dg-warm{margin:10px 0 0;padding-left:1.3em;display:grid;gap:6px}
+.dg-task{font-family:var(--f-disp);font-size:clamp(1.2rem,4vw,1.5rem);margin:10px 0 0}
 </style>
 </head>
 <body>
@@ -329,6 +347,7 @@ img{max-width:100%}
 
 <nav class="bar" role="navigation" aria-label="Hovedmeny">
   <div class="in">
+    <button type="button" data-act="view" data-v="dag">I dag</button>
     <button type="button" data-act="view" data-v="okt">Økt</button>
     <button type="button" data-act="view" data-v="uke">Uke</button>
     <button type="button" data-act="view" data-v="logg">Logg</button>
@@ -897,7 +916,7 @@ var PH=[{n:'Grunnlag',w:'Uke 1–4',rir:'RIR 2–3'},{n:'Tung',w:'Uke 5–8',rir
 var SESS={A:{n:'Styrke A',sub:'Mandag · glute',g:'glute'},B:{n:'Styrke B',sub:'Fredag · ett-bens',g:'quad'},K:{n:'Kondisjon',sub:'Rolig eller terskel',g:'run'},Q:{n:'Qi gong',sub:'Baduanjin · 12 min',g:'core'},H:{n:'Høst-qi gong',sub:'Rolig flyt · 11 min',g:'core'},V:{n:'Vagus-pust',sub:'Sittende · 4 min',g:'core'},F:{n:'Vagus-flyt',sub:'Pust, nakke og knip · 11 min',g:'core'},E:{n:'Egen økt',sub:'Velg øvelsene selv',g:'plyo'},W:{n:'Skulder og nakke',sub:'Daglig · 5 min',g:'plyo'},P:{n:'Bekkenbunn',sub:'Daglig · 7 min',g:'core'}};
 
 /* ---------- Tilstand ---------- */
-var S={view:'okt',sess:['A','K','K','Q','B','K','P'][(new Date().getDay()+6)%7],wkOv:0,kv:'easy',mins:30,run:null,
+var S={view:'dag',fb:null,dgEdit:false,sess:['A','K','K','Q','B','K','P'][(new Date().getDay()+6)%7],wkOv:0,kv:'easy',mins:30,run:null,
   log:{entries:[],sessions:[],settings:{jump:1,sound:true}},store:'',saved:'',confirmEnd:false};
 var DEF={vib:true,voice:true,fade:true,tempo:true,ds:'kraft',mode:'auto',hrAlarm:true,hrEasy:140,hrThrHi:154,age:null,hrMax:null};
 function cfg(k){var v=S.log.settings[k];return (v===undefined||v===null||v==='')?DEF[k]:v;}
@@ -1230,6 +1249,7 @@ function mergeLog(a,b){
   a=a||{};b=b||{};var del={};(a.del||[]).concat(b.del||[]).forEach(function(k){del[k]=1;});
   function u(xa,xb,f){var seen={},out=[];(xa||[]).concat(xb||[]).forEach(function(x){var k=f(x);if(!seen[k]&&!del[k]){seen[k]=1;out.push(x);}});return out;}
   var st={};var bs=b.settings||{},as=a.settings||{};for(var k in bs)st[k]=bs[k];for(var k2 in as)st[k2]=as[k2];
+  if(as.day||bs.day){var dy={},bd=bs.day||{},ad=as.day||{};for(var k3 in bd)dy[k3]=bd[k3];for(var k4 in ad)dy[k4]=ad[k4];st.day=dy;}
   if(as.favs||bs.favs){var fs={};st.favs=(as.favs||[]).concat(bs.favs||[]).filter(function(f){if(!f||!f.id||fs[f.id]||del['fav:'+f.id])return false;fs[f.id]=1;return true;});}
   return {entries:u(a.entries,b.entries,eKey),sessions:u(a.sessions,b.sessions,sKey).sort(function(x,y){return x.d<y.d?-1:(x.d>y.d?1:0);}),settings:st,del:Object.keys(del)};
 }
@@ -1685,6 +1705,150 @@ function focusKey(el){
   var sel='[data-act="'+a+'"]';['data-v','data-s','data-d','data-i','data-k'].forEach(function(k){var v=el.getAttribute(k);if(v!==null)sel+='['+k+'="'+v+'"]';});
   return sel;
 }
+/* ---------- I dag: morgensjekk, dagsfarge og forslag ---------- */
+var BRAINWAVE='https://my-brainwave.base44.app/';
+var COL={
+  g:{n:'Grønn dag',v:'--dg-g',amb:'full',blk:3,len:30,txt:'Kroppen har overskudd. Følg planen, men stopp når dagen er brukt.'},
+  y:{n:'Gul dag',v:'--dg-y',amb:'halv',blk:2,len:25,txt:'Noe er lavt i dag. Ta det rolig og gjør halvparten.'},
+  r:{n:'Rød dag',v:'--dg-r',amb:'anker',blk:0,len:25,txt:'I dag er det hvile og regulering. Ingenting skal telle eller presses fram. Trening og oppgaver føles tyngre enn de er nå, og det er normalt.'}
+};
+var AMB={full:'Full dag',halv:'Halv dag',anker:'Bare ett anker'};
+var RT=[['med','Medisin, med B12'],['up','Opp kl. 08'],['out','Ute i frisk luft'],['str','Strekk']];
+var TRX={walk:{n:'Gåtur',sub:'Rolig, ute i dagslys'},rest:{n:'Hvile',sub:'Ingen trening i dag'}};
+var WARM=150;
+function days(){var d=S.log.settings.day;if(!d||typeof d!=='object')d=S.log.settings.day={};return d;}
+function dayPeek(){var all=S.log.settings.day||{},r=all[today()]||{};return {e:r.e,s:r.s,f:r.f,ok:r.ok,tr:r.tr,amb:r.amb,blk:r.blk,len:r.len,bedOff:r.bedOff,task:r.task,rt:r.rt||{},ovr:r.ovr||{},done:r.done||0};}
+function dayRec(){var all=days(),k=today();if(!all[k])all[k]={rt:{},ovr:{},done:0};var r=all[k];r.rt=r.rt||{};r.ovr=r.ovr||{};r.done=r.done||0;return r;}
+function dayCol(d){
+  if(d.e==null||d.s==null||!d.f)return null;
+  if(d.e<50||d.s<40||d.f<=3)return 'r';
+  if(d.e>=70&&d.s>=60&&d.f>=6)return 'g';
+  return 'y';
+}
+function sugTrain(c){var p=planToday();if(c==='g')return p;if(c==='r')return 'F';return (p==='A'||p==='B')?'Q':p;}
+function eff(d,c){var s=COL[c];return {
+  tr:d.ovr.tr?d.tr:sugTrain(c),amb:d.ovr.amb?d.amb:s.amb,blk:d.ovr.blk?d.blk:s.blk,len:d.ovr.len?d.len:s.len,bedOff:d.bedOff||0};}
+function trName(k){return TRX[k]?TRX[k].n:SESS[k].n;}
+function trSub(k,c){if(TRX[k])return TRX[k].sub;if(k==='K'&&c!=='g')return 'Rolig, under 140 bpm';return SESS[k].sub;}
+function hm(min){min=((min%1440)+1440)%1440;return ('0'+Math.floor(min/60)).slice(-2)+':'+('0'+(min%60)).slice(-2);}
+function ovrStats(){var all=days(),n=0,o=0,lim=addDays(today(),-28);
+  for(var k in all){if(k<lim||!all[k]||all[k].e==null)continue;n++;var v=all[k].ovr||{};if(v.tr||v.amb||v.blk||v.len)o++;}
+  return {n:n,o:o};}
+function pressed(on){return ' aria-pressed="'+(!!on)+'"';}
+function mark(on){return on?' <span class="ovr">Valgt selv</span>':'';}
+
+function checkCard(d){
+  var h='<div class="card sec"><h3 id="h-chk">Morgensjekk</h3><p class="note" style="margin-top:4px">Tallene finner du i Samsung Health. Det laveste tallet bestemmer fargen på dagen.</p>'+
+   '<div class="mform"><div class="field"><label for="dg-e">Energiscore (0–100)</label><input id="dg-e" data-dag="e" type="number" inputmode="numeric" min="0" max="100" value="'+(d.e==null?'':d.e)+'"></div>'+
+   '<div class="field"><label for="dg-s">Søvnpoengsum (0–100)</label><input id="dg-s" data-dag="s" type="number" inputmode="numeric" min="0" max="100" value="'+(d.s==null?'':d.s)+'"></div></div>'+
+   '<div class="sec" style="margin-top:14px"><p class="dg-lbl" id="dg-f-l">Hvordan kjenner du det selv? (1–10)</p><div class="dg-scale" role="group" aria-labelledby="dg-f-l">';
+  for(var i=1;i<=10;i++)h+='<button type="button" class="btn" data-act="dgf" data-v="'+i+'"'+pressed(d.f===i)+' aria-label="'+i+(i===1?', svært dårlig':i===10?', svært bra':'')+'">'+i+'</button>';
+  h+='</div><div class="dg-ends" aria-hidden="true"><span>Svært dårlig</span><span>Svært bra</span></div></div>'+
+   '<div class="row" style="margin-top:14px"><button type="button" class="btn pri" data-act="dgshow">Vis forslag for dagen</button></div></div>';
+  return h;
+}
+function routineCard(d){
+  var h='<div class="card sec"><h3>Morgenrutine</h3><div class="dg-rt">';
+  RT.forEach(function(x){var on=!!d.rt[x[0]],hot=x[0]==='med'&&!on;
+    h+='<label class="chk'+(hot?' dg-hot':'')+'" for="rt-'+x[0]+'"><input id="rt-'+x[0]+'" type="checkbox" data-rt="'+x[0]+'"'+(on?' checked':'')+'><span>'+x[1]+(hot?' <span class="ovr">Ikke tatt ennå</span>':'')+'</span></label>';});
+  return h+'</div><p class="note">Påminnelsen om medisin ligger som fast alarm på telefonen. Her ser du om den er krysset av.</p></div>';
+}
+function trainCard(d,c,e){
+  var opts=['A','B','K','Q','H','F','W','P','V','walk','rest'];
+  var h='<div class="card sec dg-sug"><div class="kick">Trening</div><h3>'+esc(trName(e.tr))+mark(d.ovr.tr)+'</h3><p class="note">'+esc(trSub(e.tr,c))+(e.tr===sugTrain(c)?'':' · forslaget var '+esc(trName(sugTrain(c))))+'</p>'+
+   '<div class="mform"><div class="field"><label for="dg-tr">Velg noe annet</label><select id="dg-tr" data-dag="tr">'+
+   opts.map(function(k){return '<option value="'+k+'"'+(k===e.tr?' selected':'')+'>'+esc(trName(k))+'</option>';}).join('')+'</select></div>'+
+   (TRX[e.tr]?'':'<button type="button" class="btn pri" data-act="dggo">Gå til økta</button>')+'</div></div>';
+  return h;
+}
+function ambCard(d,e){
+  var h='<div class="card sec dg-sug"><div class="kick">Ambisjon for dagen</div><h3>'+AMB[e.amb]+mark(d.ovr.amb)+'</h3><div class="row" style="margin-top:10px" role="group" aria-label="Ambisjon for dagen">';
+  for(var k in AMB)h+='<button type="button" class="btn" data-act="dgamb" data-v="'+k+'"'+pressed(e.amb===k)+'>'+AMB[k]+'</button>';
+  return h+'</div></div>';
+}
+function blockCard(d,c,e){
+  var fb=S.fb,h='<div class="card sec dg-sug"><div class="kick">Fokusblokker</div>';
+  if(fb){
+    var warm=fb.phase==='warm';
+    h+='<h3>'+(warm?'Vagus-oppvarming':'Fokus')+'</h3><p class="dg-clock" id="fbclk" role="timer" aria-label="Tid igjen">'+fmt((fb.end-Date.now())/1000)+'</p>';
+    if(warm)h+='<ol class="dg-warm"><li>Tre fysiologiske sukk: to korte innpust gjennom nesen, ett langt utpust gjennom munnen.</li><li>Se rolig fra side til side uten å snu hodet, i 30 sekunder.</li><li>Se deg rundt i rommet og legg merke til tre ting.</li><li>Pust rolig: inn på 4, ut på 6, til tiden er ute.</li></ol>'+
+      '<div class="row" style="margin-top:10px"><button type="button" class="btn pri" data-act="fbskip">Start fokus nå</button><button type="button" class="btn" data-act="fbstop">Avbryt</button></div>';
+    else h+='<p class="dg-task">'+(d.task?esc(d.task):'Én oppgave. Alt annet kan vente.')+'</p>'+
+      '<div class="row" style="margin-top:10px"><button type="button" class="btn pri" data-act="fbdone">Ferdig med blokka</button><button type="button" class="btn" data-act="fbstop">Avbryt</button></div>';
+    return h+'</div>';
+  }
+  if(e.blk===0){
+    h+='<h3>Ingen i dag'+mark(d.ovr.blk)+'</h3><p class="note">'+(c==='r'?'Røde dager har ingen fokusblokker. Hvile er jobben i dag.':'Du har valgt bort fokusblokker i dag.')+'</p>';
+  }else{
+    h+='<h3>'+Math.min(d.done,e.blk)+' av '+e.blk+' × '+e.len+' min'+mark(d.ovr.blk||d.ovr.len)+'</h3><p class="note">Hver blokk starter med 2½ minutt vagus-oppvarming.</p>'+
+     '<div class="mform"><div class="field" style="flex-basis:100%"><label for="dg-task">Den ene oppgaven i neste blokk</label><input id="dg-task" data-dag="task" type="text" maxlength="80" value="'+esc(d.task||'')+'" placeholder="f.eks. svare Joana"></div></div>'+
+     (d.done<e.blk?'<div class="row" style="margin-top:10px"><button type="button" class="btn pri" data-act="fbstart">Start blokk '+(d.done+1)+'</button></div>':'<p class="note" style="margin-top:10px">Alle blokkene er gjort. Resten av dagen er fri.</p>');
+  }
+  h+='<details class="how"><summary>Endre antall eller lengde</summary><div class="row" style="margin:10px 0" role="group" aria-label="Antall blokker">';
+  [0,1,2,3].forEach(function(n){h+='<button type="button" class="btn" data-act="dgblk" data-v="'+n+'"'+pressed(e.blk===n)+' aria-label="'+n+' blokker">'+n+'</button>';});
+  h+='</div><div class="row" style="margin-bottom:10px" role="group" aria-label="Lengde per blokk">';
+  [10,25,30].forEach(function(n){h+='<button type="button" class="btn" data-act="dglen" data-v="'+n+'"'+pressed(e.len===n)+'>'+n+' min</button>';});
+  return h+'</div></details></div>';
+}
+function eveCard(d,e){
+  var off=e.bedOff;
+  return '<div class="card sec dg-sug"><div class="kick">Kveld</div><h3>Skjerm av '+hm(23*60+off)+' · i seng '+hm(24*60+off)+mark(!!off)+'</h3><p class="note">Åtte timer før du står opp kl. 08.</p>'+
+   '<div class="row" style="margin-top:10px" role="group" aria-label="Flytt kveldstidene i kveld"><button type="button" class="btn" data-act="dgbed" data-v="-30">30 min tidligere</button><button type="button" class="btn" data-act="dgbed" data-v="30">30 min senere</button>'+
+   (off?'<button type="button" class="btn" data-act="dgbed" data-v="0">Tilbake til 00:00</button>':'')+'</div></div>';
+}
+function viewDag(){
+  var d=dayPeek(),c=dayCol(d),edit=S.dgEdit||!c||!d.ok;
+  var h='<section aria-labelledby="h-d"><div class="sec" style="margin-top:6px"><h2 id="h-d" tabindex="-1" style="font-size:1.6rem">I dag</h2>'+
+   '<p class="note" style="margin-top:6px">Samsung måler, appen foreslår, og du har siste ord.</p></div>';
+  if(c&&!edit){
+    var s=COL[c],e=eff(d,c),st=ovrStats();
+    h+='<div class="card sec dg-col" style="--m:var('+s.v+')"><div class="hero"><div><div class="kick">Energi '+d.e+' · søvn '+d.s+' · følelse '+d.f+'</div><h3 class="dg-colname"><i aria-hidden="true"></i>'+s.n+'</h3></div>'+
+     '<button type="button" class="btn" data-act="dgedit">Endre tallene</button></div><p style="margin-top:8px">'+s.txt+'</p></div>';
+    h+=routineCard(d)+trainCard(d,c,e)+ambCard(d,e)+blockCard(d,c,e)+eveCard(d,e);
+    h+='<div class="card sec"><h3>Står du fast?</h3><p class="note" style="margin-top:4px">Kan ikke starte, overveldet eller i et kaninhull? Snakk med coachen i Brainwave.</p><p style="margin-top:8px"><a class="ilink" href="'+BRAINWAVE+'" target="_blank" rel="noopener">Åpne Brainwave<span class="sr"> (åpnes i ny fane)</span></a></p></div>';
+    if(st.n>=7)h+='<p class="note sec">Siste fire uker: du har overstyrt forslagene '+st.o+' av '+st.n+' dager. Overstyrer du ofte, er det et tegn på at grensene bør justeres.</p>';
+    h+='<p class="note sec">Grensene er et utgangspunkt, ikke medisinske råd. Grønn: energi minst 70, søvn minst 60 og følelse minst 6. Rød: energi under 50, søvn under 40 eller følelse 3 eller lavere.</p>';
+  }else{
+    h+=checkCard(d)+routineCard(d);
+  }
+  return h+'</section>';
+}
+var fbT=null;
+function fbTick(){
+  var fb=S.fb;if(!fb){clearInterval(fbT);fbT=null;return;}
+  var left=(fb.end-Date.now())/1000,el=$('#fbclk');if(el)el.textContent=fmt(left);
+  if(left<=0){
+    if(fb.phase==='warm'){fbFocus();bell(528);live('Oppvarmingen er ferdig. Fokus starter nå.');}
+    else{fbFinish();bell(440);live('Blokka er ferdig. Ta en pause.');}
+  }
+}
+function fbStart(){S.fb={phase:'warm',end:Date.now()+WARM*1000};clearInterval(fbT);fbT=setInterval(fbTick,500);keepAwake();render();live('Vagus-oppvarming i 2,5 minutter');}
+function fbFocus(){var d=dayRec(),c=dayCol(d),e=eff(d,c||'y');S.fb={phase:'focus',end:Date.now()+e.len*60000};render();}
+function fbFinish(){var d=dayRec();d.done=(d.done||0)+1;d.task='';S.fb=null;clearInterval(fbT);fbT=null;scheduleSave();render();}
+function dagAct(a,el){
+  var d=dayRec(),c=dayCol(d),v=el.getAttribute('data-v');
+  if(a==='dgf'){d.f=+v;scheduleSave();render();live('Følelse: '+v);return true;}
+  if(a==='dgshow'){if(!dayCol(d)){live('Fyll inn energiscore, søvnpoengsum og følelse først');var f0=$(d.e==null?'#dg-e':'#dg-s');if(f0&&(d.e==null||d.s==null))f0.focus();return true;}
+    d.ok=true;S.dgEdit=false;scheduleSave();render();var hd=$('#h-d');if(hd)hd.focus({preventScroll:true});live(COL[dayCol(d)].n);return true;}
+  if(a==='dgedit'){S.dgEdit=true;render();var ie=$('#dg-e');if(ie)ie.focus();return true;}
+  if(!c||!d.ok)return false;
+  if(a==='dgamb'){d.amb=v;d.ovr.amb=v!==COL[c].amb;scheduleSave();render();live('Ambisjon: '+AMB[v]);return true;}
+  if(a==='dgblk'){d.blk=+v;d.ovr.blk=+v!==COL[c].blk;scheduleSave();render();live(v+' fokusblokker');return true;}
+  if(a==='dglen'){d.len=+v;d.ovr.len=+v!==COL[c].len;scheduleSave();render();live(v+' minutter per blokk');return true;}
+  if(a==='dgbed'){d.bedOff=+v===0?0:(d.bedOff||0)+(+v);scheduleSave();render();live('I seng kl. '+hm(24*60+d.bedOff));return true;}
+  if(a==='dggo'){var e=eff(d,c);S.sess=e.tr;if(e.tr==='K'&&c!=='g')S.kv='easy';S.view='okt';render();window.scrollTo(0,0);var ho=$('#h-okt');if(ho)ho.focus({preventScroll:true});live('Valgt: '+SESS[e.tr].n);return true;}
+  if(a==='fbstart'){fbStart();return true;}
+  if(a==='fbskip'){fbFocus();live('Fokus starter nå');return true;}
+  if(a==='fbdone'){fbFinish();live('Blokka er ferdig');return true;}
+  if(a==='fbstop'){S.fb=null;clearInterval(fbT);fbT=null;render();live('Blokka er avbrutt');return true;}
+  return false;
+}
+function dagChange(el){
+  var k=el.getAttribute('data-dag'),d=dayRec();
+  if(k==='e'||k==='s'){var n=parseInt(el.value,10);d[k]=(n>=0&&n<=100)?n:null;if(el.value!==''&&d[k]==null)live('Skriv et tall mellom 0 og 100');scheduleSave();return;}
+  if(k==='task'){d.task=String(el.value).slice(0,80);scheduleSave();return;}
+  if(k==='tr'){var c=dayCol(d);d.tr=el.value;d.ovr.tr=el.value!==sugTrain(c);scheduleSave();render();live('Trening: '+trName(el.value));}
+}
 function render(){
   applyTheme();
   var m=$('#main'),v=S.view,h='',fk=m.contains(document.activeElement)?focusKey(document.activeElement):null;
@@ -1693,7 +1857,7 @@ function render(){
   var buttons=document.querySelectorAll('nav.bar button');
   for(var i=0;i<buttons.length;i++){var b=buttons[i];if(b.getAttribute('data-v')===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
   var gb=$('.gear');if(gb){if(v==='inn')gb.setAttribute('aria-current','page');else gb.removeAttribute('aria-current');}
-  if(v==='okt')h=viewOkt();else if(v==='uke')h=viewUke();else if(v==='logg')h=viewLogg();else if(v==='inn')h=viewInn();else h=viewGrunn();
+  if(v==='dag')h=viewDag();else if(v==='okt')h=viewOkt();else if(v==='uke')h=viewUke();else if(v==='logg')h=viewLogg();else if(v==='inn')h=viewInn();else h=viewGrunn();
   m.innerHTML=h;
   if(fk){try{var t=m.querySelector(fk);if(t)t.focus({preventScroll:true});}catch(e){}}
   animTempo();
@@ -1704,6 +1868,7 @@ function planToday(){return ['A','K','K','Q','B','K','P'][(new Date().getDay()+6
 document.addEventListener('click',function(ev){
   var el=ev.target.closest('[data-act]');if(!el)return;
   var a=el.getAttribute('data-act'),r=S.run;
+  if(/^(dg|fb)/.test(a)&&dagAct(a,el))return;
   if(a==='view'){var nv=el.getAttribute('data-v');
     if(nv==='inn'&&S.view==='inn')nv=S.prevView||'okt';else if(nv==='inn')S.prevView=S.view;
     S.view=nv;S.confirmEnd=false;render();window.scrollTo(0,0);
@@ -1765,6 +1930,8 @@ document.addEventListener('click',function(ev){
 });
 document.addEventListener('change',function(ev){
   var el=ev.target;
+  if(el.getAttribute&&el.getAttribute('data-dag')){dagChange(el);return;}
+  if(el.getAttribute&&el.getAttribute('data-rt')){var dr=dayRec(),rk=el.getAttribute('data-rt');dr.rt[rk]=!!el.checked;scheduleSave();render();live((el.checked?'Krysset av: ':'Fjernet: ')+RT.filter(function(x){return x[0]===rk;})[0][1]);return;}
   if(el.name==='cmode'){cu().mode=el.value;cuSave();render();live(el.value==='reps'?'Sett og reps':'Runder på tid');return;}
   if(el.getAttribute&&el.getAttribute('data-cex')){var c3=cu(),id3=el.getAttribute('data-cex'),ix3=c3.ex.indexOf(id3);
     if(el.checked&&ix3<0)c3.ex.push(id3);else if(!el.checked&&ix3>=0)c3.ex.splice(ix3,1);
