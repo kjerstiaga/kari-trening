@@ -4,6 +4,8 @@ Et 12-ukers program for sterkere bein og setemuskler som tar hensyn til løpinge
 
 Hele appen er én HTML-fil. Den kan installeres på telefonen og virker uten nett.
 
+I mappen [`samklang/`](samklang/) ligger også kortspillet **Samklang**, et rolig samarbeidsspill uten ord.
+
 ---
 
 ## Installer på telefonen
