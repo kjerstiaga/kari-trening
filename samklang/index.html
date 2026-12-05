@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Samklang – kortspill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Figtree:wght@400;600;700&display=swap">
+<style>
+/* VOICE: rolig, konsentrert, stille – et bord i halvmørke der alle holder pusten
+   IDEA: et grønt spillebord om natten; kortene er det eneste lyset
+   PICTURE: stabelen i midten med en sakte pustende ring – tellingen dere deler
+   COLOUR/TYPE: dyp skogsgrønn filt, elfenbenskort, korallrødt for feil, gull for stjerner; Big Shoulders til tall, Figtree til tekst
+   LAYOUT: medspillere øverst, stabel i midten, din hånd og handlinger nederst – alt på én mobilskjerm */
+:root{color-scheme:light dark;--bg:light-dark(#e6efe9,#0c1a15);--felt:light-dark(#1f5a45,#123528);--felt2:light-dark(#174a39,#0d281e);--ink:light-dark(#10241c,#eaf3ee);--card:#fbf8f1;--cardink:#14231d;--back:#2f448f;--gold:#f2c14e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;min-height:100dvh;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;cursor:pointer;min-height:44px;min-width:44px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:8px}
+.skip{position:absolute;left:8px;top:-60px;background:var(--gold);color:#1a1405;padding:10px 14px;border-radius:8px;font-weight:700;z-index:9}
+.skip:focus{top:calc(8px + env(safe-area-inset-top))}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Hopp til spillet</a>
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px max(4vw,14px)}
+.brand{font:800 clamp(1.5rem,5vw,2rem)/1 "Big Shoulders Display",sans-serif;letter-spacing:.02em;margin:0}
+nav ul{display:flex;gap:6px;list-style:none;margin:0;padding:0}
+nav button{background:transparent;color:var(--ink);border:2px solid transparent;border-radius:999px;padding:6px 16px;font-weight:600}
+nav button[aria-current=page]{border-color:currentColor}
+</style>
+<header role="banner">
+  <p class="brand">Samklang</p>
+  <nav aria-label="Hovedmeny"><ul>
+    <li><button type="button" data-view="game" aria-current="page">Spill</button></li>
+    <li><button type="button" data-view="rules">Regler</button></li>
+  </ul></nav>
+</header>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:0 max(3vw,10px) 20px}
+.table{background:radial-gradient(120% 90% at 50% 40%,var(--felt),var(--felt2));color:#eaf3ee;border-radius:28px;padding:clamp(14px,3vw,24px);box-shadow:inset 0 0 0 2px #ffffff14,0 18px 40px -20px #000a;display:grid;gap:14px;align-content:start;min-height:calc(100dvh - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.stats{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0;justify-content:center}
+.stats li{background:#0006;border-radius:999px;padding:6px 14px;font-weight:600;white-space:nowrap}
+.stats b{font:800 1.25rem/1 "Big Shoulders Display",sans-serif;margin-inline-start:4px}
+.opps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.opp{background:#0000002e;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;transition:background .3s}
+.opp.hot{background:#f2c14e40}
+.opp h2{margin:0;font-size:1rem;overflow-wrap:anywhere}
+.opp p{margin:0;font-size:.875rem;color:#c9ddd3}
+.backs{display:flex;margin-inline-start:auto;flex:none}
+.backs span{width:22px;height:32px;border-radius:5px;background:repeating-linear-gradient(45deg,var(--back) 0 4px,#3d55ad 4px 8px);border:2px solid #fbf8f1;margin-inline-start:-10px;box-shadow:0 2px 4px #0006}
+.backs span:first-child{margin:0}
+</style>
+<main id="main" role="main" tabindex="-1">
+<section id="game" class="table" aria-labelledby="gameh">
+  <h1 id="gameh" class="sr">Spillebordet</h1>
+  <ul class="stats" aria-label="Status">
+    <li>Nivå <b id="sLevel">–</b><span id="sMax"></span></li>
+    <li>Liv <b id="sLives">–</b></li>
+    <li>Kastestjerner <b id="sStars">–</b></li>
+  </ul>
+  <div class="opps" id="opps" aria-label="Medspillere"></div>
+
+<style>
+.center{display:grid;place-items:center;gap:10px;padding:10px 0}
+.pile{position:relative;width:clamp(116px,32vw,165px);aspect-ratio:5/7;display:grid;place-items:center}
+.ring{position:absolute;inset:-18%;border-radius:50%;border:2px solid #ffffff2e;animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.08);border-color:#ffffff55}}
+.still .ring{animation-play-state:paused}
+.big{position:relative;width:100%;height:100%;border-radius:16px;background:var(--card);color:var(--cardink);display:grid;place-items:center;font:800 clamp(3.5rem,14vw,5.5rem)/1 "Big Shoulders Display",sans-serif;box-shadow:0 14px 28px -10px #000c,inset 0 -6px 0 #0000000f}
+.big.empty{background:transparent;border:2px dashed #ffffff55;color:#ffffffcc;font:600 1rem/1.3 Figtree,sans-serif;text-align:center;padding:10px}
+.big small{position:absolute;top:8px;left:12px;font:700 .875rem/1 Figtree,sans-serif;color:#4a5d55}
+.drop{animation:drop .35s ease-out}
+@keyframes drop{from{transform:translateY(-24px) scale(1.06);opacity:.4}}
+.disc{font-size:.875rem;color:#c9ddd3;text-align:center;margin:0;min-height:1.5em}
+.disc s{color:#ffb4ad}
+</style>
+  <div class="center" id="center">
+    <div class="pile"><div class="ring" aria-hidden="true"></div><div class="big empty" id="pile">Ingen kort lagt ennå</div></div>
+    <p class="disc" id="disc"></p>
+  </div>
+
+<style>
+.panel{background:#00000040;border-radius:18px;padding:14px 16px;text-align:center}
+.panel h2{margin:0 0 4px;font:800 clamp(1.5rem,6vw,2rem)/1.1 "Big Shoulders Display",sans-serif;text-wrap:balance}
+.panel h3{margin:12px 0 4px;font-size:1rem}
+.panel p{margin:0 0 12px;color:#d6e6de}
+.panel .err{color:#ffb4ad;font-weight:600}
+.panel .note{color:var(--gold);font-weight:700}
+.btn{border:0;border-radius:14px;padding:10px 20px;font-weight:700;background:var(--gold);color:#1a1405;margin:4px}
+.btn.ghost{background:transparent;color:#eaf3ee;border:2px solid #ffffff66}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+fieldset{border:0;margin:0 0 12px;padding:0}
+legend{font-weight:700;margin:0 auto 6px}
+.seg{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid #ffffff55;font-weight:600}
+.seg input:checked+span{background:#eaf3ee;color:#10241c;border-color:#eaf3ee}
+.seg input:focus-visible+span{outline:3px solid var(--gold);outline-offset:3px}
+.field{display:grid;gap:4px;max-width:320px;margin:0 auto 10px;text-align:left;font-weight:600}
+.field input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px solid #ffffff66;background:#0000004d;color:#fff;padding:8px 12px}
+.field input#joinCode{text-transform:uppercase;letter-spacing:.2em;font-weight:700}
+.or{display:flex;align-items:center;gap:10px;max-width:320px;margin:10px auto;color:#c9ddd3;font-size:.875rem}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid #ffffff40}
+.code{font:800 2.5rem/1 "Big Shoulders Display",sans-serif;letter-spacing:.15em;color:var(--gold);display:block;margin:4px 0 10px}
+.plist{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.plist li{background:#ffffff1f;border-radius:999px;padding:6px 14px}
+.small{font-size:.8125rem;color:#c9ddd3}
+</style>
+  <div class="panel" id="panel"></div>
+
+<style>
+.hand-wrap h2{font-size:.9375rem;margin:0 0 6px;color:#c9ddd3;font-weight:600;text-align:center}
+.hand{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;list-style:none;margin:0;padding:0;min-height:88px}
+.card{width:clamp(56px,16vw,76px);height:clamp(80px,22vw,106px);border-radius:12px;border:0;background:var(--card);color:var(--cardink);font:800 clamp(1.75rem,7vw,2.4rem)/1 "Big Shoulders Display",sans-serif;box-shadow:0 8px 14px -8px #000c;transition:transform .15s}
+.card:hover:not(:disabled){transform:translateY(-4px)}
+.card:disabled{opacity:.55;cursor:default}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.hint{font-size:.8125rem;color:#c9ddd3;text-align:center;margin:0}
+</style>
+  <div class="hand-wrap">
+    <h2 id="handh">Din hånd</h2>
+    <ul class="hand" id="hand" aria-labelledby="handh"></ul>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn ghost" id="starBtn" disabled>★ Foreslå kastestjerne</button>
+    <button type="button" class="btn ghost" id="pauseBtn" disabled aria-pressed="false">✋ Pause</button>
+  </div>
+  <p class="hint">Tell stille inni deg. Trykk et kort for å legge det – eller trykk <kbd>L</kbd> for laveste kort.</p>
+</section>
+
+<style>
+#rules{max-width:680px;margin:0 auto;padding:8px 4px 40px}
+#rules h1{font:800 clamp(2rem,7vw,2.75rem)/1.05 "Big Shoulders Display",sans-serif;margin:8px 0 12px}
+#rules h2{font-size:1.125rem;margin:22px 0 6px}
+#rules p,#rules li{max-width:68ch}
+#rules table{border-collapse:collapse;width:100%;margin-top:6px}
+#rules th,#rules td{border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent);padding:8px 6px;text-align:left}
+#rules td.n{text-align:right;font-variant-numeric:tabular-nums}
+#rules .btn{color:#1a1405}
+</style>
+<section id="rules" hidden aria-labelledby="rulesh">
+  <h1 id="rulesh">Slik spiller dere</h1>
+  <p>Samklang er et samarbeidsspill etter reglene i kortspillet The Mind. Dere er ett lag. Alle kortene fra 1 til 100 skal ut på stabelen i stigende rekkefølge – uten at noen sier noe eller gir tegn. Det eneste dere har, er timing.</p>
+  <h2>Nivåer</h2>
+  <p>På nivå 1 får alle ett kort, på nivå 2 to kort, og så videre. Det er ingen tur-rekkefølge: hvem som helst kan legge et kort når som helst. Når alle kortene er ute, er nivået klart. Før hvert nivå trykker alle Klar – det er øyeblikket der dere samler dere.</p>
+  <table><thead><tr><th>Spillere</th><th>Nivåer</th><th>Liv ved start</th><th>Stjerner ved start</th></tr></thead>
+  <tbody><tr><td>2</td><td class="n">12</td><td class="n">2</td><td class="n">1</td></tr>
+  <tr><td>3</td><td class="n">10</td><td class="n">3</td><td class="n">1</td></tr>
+  <tr><td>4</td><td class="n">8</td><td class="n">4</td><td class="n">1</td></tr></tbody></table>
+  <h2>Feil koster liv</h2>
+  <p>Legges et kort mens noen andre sitter med et lavere kort, mister laget ett liv. Alle kort som er lavere enn det som ble lagt, kastes med forsiden opp, og spillet går videre. Er livene brukt opp, er spillet over.</p>
+  <h2>Kastestjerner</h2>
+  <p>Når alle er enige, brukes en kastestjerne: hver spiller kaster sitt laveste kort med forsiden opp. Én foreslår ved å trykke ★, og stjernen brukes når alle som har kort igjen har trykket. Datamotspillere er alltid enige.</p>
+  <h2>Belønninger</h2>
+  <p>Etter nivå 2, 5 og 8 får laget en kastestjerne. Etter nivå 3, 6 og 9 får laget et ekstra liv. Maks 5 liv og 3 stjerner.</p>
+  <h2>Pause</h2>
+  <p>Mister noen rytmen, kan hvem som helst trykke Pause (som å løfte hånden ved bordet). Når dere fortsetter, starter alle tellingen på nytt fra kortet som ligger øverst.</p>
+  <h2>Spill sammen med andre</h2>
+  <p>Én lager et bord og får en firebokstavskode. De andre åpner det samme spillet på sin egen telefon, velger «Med andre» og skriver inn koden. Verten kan fylle opp med datamotspillere til dere er fire. Det eneste som trengs, er nett – ingen innlogging. Verten kan også sende en lenke som fyller inn koden. Verten må holde spillet åpent, for det er verten som styrer bordet. Hold skjermen på mens dere spiller: lukker noen appen, settes spillet på pause, og mister noen forbindelsen, tar en datamotspiller over plassen.</p>
+  <p><button type="button" class="btn" data-view="game">Til spillet</button></p>
+</section>
+</main>
+
+<div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
+<div class="sr" id="alert" role="alert" aria-atomic="true"></div>
+
+<script src="peerjs.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const setHTML=(el,h)=>{if(el._h!==h){el.innerHTML=h;el._h=h;return true}return false};
+const CFG={2:{max:12,lives:2},3:{max:10,lives:3},4:{max:8,lives:4}};
+const STAR_AT=[2,5,8],LIFE_AT=[3,6,9];
+const BOTS=['Ada','Bo','Cleo','Dag'];
+const TEMPOS=[[230,'Rolig'],[160,'Normalt'],[110,'Raskt']];
+let G=null,V=null,isHost=true,mp=false,myId='me',ui='setup',code='',nick='',timers=[];
+let myPeer=null,peers=[],acts=[],seq=0,lastSeq={},pending=new Set(),hostSeen=false;
+let mode='solo',tempo=160,nSolo=2,bots=0;
+let prev={n:-1,level:0,phase:'',last:0,paused:false};
+try{nick=localStorage.getItem('samklang-nick')||''}catch(e){}
+
+const live=t=>{$('live').textContent='';setTimeout(()=>$('live').textContent=t,30)};
+const alertMsg=t=>{$('alert').textContent='';setTimeout(()=>$('alert').textContent=t,30)};
+const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
+const radio=(name,val,checked,label)=>`<label><input type="radio" name="${name}" value="${val}" ${checked?'checked':''}><span>${label}</span></label>`;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ---------- nett (flerspiller via PeerJS, uten innlogging) ----------
+   Verten er knutepunktet: de andre kobler seg direkte til verten (WebRTC).
+   Verten samler alles «presence» og sender hele lista ut igjen. */
+const PREFIX='samklang-v1-';
+const net={peer:null,me:null,pres:{},list:{},conns:{},host:false,hostConn:null,
+  peers(){return Object.entries(this.list).map(([id,p])=>({peer:id,kind:'viewer',sameTab:id===this.me,presence:p}))},
+  presence(o){Object.assign(this.pres,o);
+    if(this.host){this.list[this.me]={...this.pres};this.bcast()}
+    else if(this.hostConn&&this.hostConn.open)this.hostConn.send({t:'p',p:this.pres});
+    return Promise.resolve()},
+  bcast(){const m={t:'l',l:this.list};for(const c of Object.values(this.conns))if(c.open)try{c.send(m)}catch(e){}this.changed()},
+  changed(){peers=this.peers();onRoom()},
+  open(id){return new Promise((res,rej)=>{
+    const opts={...(window.SAMKLANG_PEER||{}),debug:0};
+    const pr=id?new Peer(id,opts):new Peer(opts);
+    let done=false;
+    pr.on('open',pid=>{if(done)return;done=true;this.peer=pr;this.me=pid;res(true)});
+    pr.on('error',e=>{if(!done){done=true;pr.destroy();rej(e.type||'error')}});
+    pr.on('disconnected',()=>{if(this.peer===pr&&!pr.destroyed)try{pr.reconnect()}catch(e){}});
+    pr.on('connection',c=>this.accept(c));
+    setTimeout(()=>{if(!done){done=true;pr.destroy();rej('timeout')}},12000);
+  })},
+  accept(c){
+    if(!this.host||Object.keys(this.conns).length>=8){c.on('open',()=>c.close());return}
+    c.on('open',()=>{this.conns[c.peer]=c;c.send({t:'l',l:this.list})});
+    c.on('data',m=>{if(!m||m.t!=='p'||typeof m.p!=='object'||!m.p)return;
+      const p=m.p;this.list[c.peer]={code:typeof p.code==='string'?p.code:null,nick:String(p.nick||'').slice(0,20),host:null,g:null,acts:Array.isArray(p.acts)?p.acts.slice(-8):[]};
+      this.bcast()});
+    const gone=()=>{if(!this.conns[c.peer]&&!this.list[c.peer])return;delete this.conns[c.peer];delete this.list[c.peer];this.bcast()};
+    c.on('close',gone);c.on('error',gone);
+  },
+  connect(id){return new Promise((res,rej)=>{
+    const c=this.peer.connect(id,{serialization:'json',reliable:true});let done=false;
+    const fail=t=>{if(!done){done=true;rej(t)}};
+    c.on('open',()=>{if(done)return;done=true;this.hostConn=c;
+      c.on('data',m=>{if(m&&m.t==='l'&&m.l&&typeof m.l==='object'){this.list=m.l;this.changed()}});
+      c.on('close',()=>{if(this.hostConn===c&&mp)leave('Forbindelsen til verten ble brutt.')});
+      c.send({t:'p',p:this.pres});res(true)});
+    this.peer.on('error',e=>{if(e.type==='peer-unavailable')fail('peer-unavailable')});
+    setTimeout(()=>fail('timeout'),10000);
+  })},
+  close(){const p=this.peer;Object.assign(this,{peer:null,me:null,pres:{},list:{},conns:{},host:false,hostConn:null});peers=[];if(p)try{p.destroy()}catch(e){}}
+};
+const tablePeers=()=>peers.filter(p=>p.kind==='viewer'&&p.presence&&p.presence.code===code);
+const shareURL=()=>location.origin+location.pathname+'?bord='+code;
+const newCode=()=>{const L='ABCDEFGHJKLMNPRSTUVWXYZ';return [0,0,0,0].map(()=>L[Math.floor(Math.random()*L.length)]).join('')};
+const NETERR={'browser-incompatible':'Nettleseren din støtter ikke direkte tilkobling. Prøv en annen nettleser.',network:'Fikk ikke kontakt med tilkoblingstjenesten. Sjekk nettet.','server-error':'Tilkoblingstjenesten svarer ikke. Prøv igjen om litt.',timeout:'Tilkoblingen tok for lang tid. Sjekk nettet og prøv igjen.','peer-unavailable':'Fant ikke noe bord med den koden. Sjekk koden og at verten har bordet åpent.'};
+const netErr=t=>NETERR[t]||'Noe gikk galt med tilkoblingen. Prøv igjen.';
+
+function onRoom(){
+  if(!mp||!code)return;
+  const tp=tablePeers();
+  if(isHost){
+    if(ui==='lobby')renderLobby();
+    if(ui!=='game'||!G)return;
+    for(const p of tp){
+      if(p.sameTab)continue;
+      const si=G.seats.findIndex(s=>s.id===p.peer&&!s.bot);if(si<0)continue;
+      const a=Array.isArray(p.presence.acts)?p.presence.acts:[];
+      for(const x of a){if(!x||typeof x.s!=='number')continue;if(x.s>(lastSeq[p.peer]||0)){lastSeq[p.peer]=x.s;act(si,x)}}
+    }
+    let ch=false;
+    G.seats.forEach(s=>{if(!s.bot&&s.id!==myId&&!tp.some(p=>p.peer===s.id)){s.bot=true;s.name+=' (data)';ch=true}});
+    if(ch){checkReady();if(G.phase==='play'&&!G.paused)schedule();push()}
+  }else{
+    const h=tp.find(p=>p.peer===PREFIX+code&&p.presence.host&&!p.sameTab);
+    if(h){
+      hostSeen=true;const g=h.presence.g;
+      if(g&&typeof g==='object'&&Array.isArray(g.seats)){ui='game';V=g;render()}
+      else{ui='lobby';renderLobby()}
+    }else if(hostSeen)leave('Verten har forlatt bordet.');
+    else renderLobby();
+  }
+}
+
+function readNick(){nick=($('nick').value||'').trim().slice(0,20);if(!nick){$('setupMsg').textContent='Skriv inn navnet ditt først.';$('nick').focus();return false}try{localStorage.setItem('samklang-nick',nick)}catch(e){}return true}
+
+async function createTable(){
+  if(!readNick())return;
+  if(!window.Peer){$('setupMsg').textContent='Fikk ikke lastet flerspiller. Last siden på nytt med nett.';return}
+  $('setupMsg').textContent='Lager bord …';
+  let c='';
+  for(let t=0;t<5&&!c;t++){
+    const tryC=newCode();
+    try{await net.open(PREFIX+tryC);c=tryC}catch(e){if(e!=='unavailable-id'){$('setupMsg').textContent=netErr(e);return}}
+  }
+  if(!c){$('setupMsg').textContent=netErr('');return}
+  code=c;net.host=true;myPeer=net.me;mp=true;isHost=true;myId=myPeer;ui='lobby';
+  net.presence({code,nick,host:true,g:null,acts:null});
+  renderLobby();
+}
+async function joinTable(){
+  if(!readNick())return;
+  const c=($('joinCode').value||'').trim().toUpperCase();
+  if(!/^[A-Z]{4}$/.test(c)){$('setupMsg').textContent='Koden er fire bokstaver.';$('joinCode').focus();return}
+  if(!window.Peer){$('setupMsg').textContent='Fikk ikke lastet flerspiller. Last siden på nytt med nett.';return}
+  $('setupMsg').textContent='Kobler til bordet …';
+  try{
+    await net.open();
+    net.pres={code:c,nick,host:null,g:null,acts:[]};
+    await net.connect(PREFIX+c);
+  }catch(e){net.close();$('setupMsg').textContent=netErr(e);return}
+  code=c;myPeer=net.me;mp=true;isHost=false;myId=myPeer;ui='lobby';hostSeen=false;acts=[];
+  renderLobby();onRoom();
+}
+function leave(msg){
+  clearT();const was=mp;mp=false;if(was)net.close();
+  isHost=true;code='';G=V=null;ui='setup';hostSeen=false;pending.clear();prev={n:-1,level:0,phase:'',last:0,paused:false};
+  setupPanel(msg||'');
+}
+function syncSeqs(){for(const p of tablePeers()){const a=Array.isArray(p.presence.acts)?p.presence.acts:[];lastSeq[p.peer]=Math.max(0,...a.map(x=>+x.s||0))}}
+
+function renderLobby(){
+  if(ui!=='lobby')return;
+  const tp=tablePeers();
+  const list=tp.map(p=>`<li>${esc(p.presence.nick||'Uten navn')}${p.presence.host?' · vert':''}${p.sameTab?' · deg':''}</li>`).join('')||'<li>Bare deg så langt</li>';
+  if(isHost){
+    const hn=Math.max(1,Math.min(tp.length,4)),maxB=4-hn;if(bots>maxB)bots=maxB;
+    setHTML($('panel'),`<h2>Ditt bord</h2><p>Be de andre åpne spillet, velge «Med andre» og skrive inn koden:</p><span class="code" aria-label="Kode ${esc(code.split('').join(' '))}">${esc(code)}</span><p class="small">Eller send lenken: <a href="${esc(shareURL())}" style="color:inherit">${esc(shareURL())}</a></p>
+    <h3>Ved bordet (${tp.length||1})</h3><ul class="plist">${list}</ul>${tp.length>4?'<p class="err">Maks fire spillere – de fire første får plass.</p>':''}
+    <fieldset><legend>Datamotspillere i tillegg</legend><div class="seg">${[...Array(maxB+1)].map((_,i)=>radio('b',i,i===bots,i===0?'Ingen':i)).join('')}</div></fieldset>
+    ${bots?`<fieldset><legend>Tempo hos datamotspillerne</legend><div class="seg">${TEMPOS.map(([v,l])=>radio('t',v,v===tempo,l)).join('')}</div></fieldset>`:''}
+    <button class="btn" type="button" data-a="host-start" ${hn+bots>=2?'':'disabled'}>Start spillet</button><button class="btn ghost" type="button" data-a="leave">Forlat bordet</button>
+    ${hn+bots<2?'<p class="small">Dere må være minst to – vent på de andre eller legg til en datamotspiller.</p>':''}`);
+  }else{
+    setHTML($('panel'),`<h2>Bord ${esc(code)}</h2><p>${hostSeen?'Du sitter ved bordet. Venter på at verten starter …':'Leter etter bordet … Sjekk at koden stemmer og at verten har bordet åpent.'}</p>
+    <h3>Ved bordet</h3><ul class="plist">${list}</ul><button class="btn ghost" type="button" data-a="leave">Forlat bordet</button>`);
+  }
+  renderIdle();
+}
+function hostStart(){
+  const tp=tablePeers();
+  const hs=[...tp].sort((a,b)=>(b.sameTab?1:0)-(a.sameTab?1:0)).slice(0,4).map(p=>({id:p.peer,name:String(p.presence.nick||'Spiller').slice(0,20),bot:false}));
+  if(!hs.some(s=>s.id===myId))hs.unshift({id:myId,name:nick,bot:false});
+  const b=Math.min(bots,4-hs.length);
+  const seats=[...hs.slice(0,4),...BOTS.slice(0,b).map(name=>({id:'bot-'+name,name,bot:true}))];
+  if(seats.length<2)return;
+  syncSeqs();ui='game';newGame(seats);
+}
+
+/* ---------- spillmotor (kjøres hos verten) ---------- */
+const humans=()=>G.seats.map((_,i)=>i).filter(i=>!G.seats[i].bot);
+const allEmpty=()=>G.seats.every(s=>!s.hand.length);
+function newGame(seats){
+  const n=seats.length;
+  G={v:1,level:1,max:CFG[n].max,lives:CFG[n].lives,stars:1,tempo,seats:seats.map(s=>({id:s.id,name:s.name,bot:s.bot,hand:[]})),n:0};
+  deal('');
+}
+function deal(note){
+  clearT();const d=shuffle([...Array(100)].map((_,i)=>i+1));
+  G.seats.forEach(s=>s.hand=d.splice(0,G.level).sort((a,b)=>a-b));
+  Object.assign(G,{last:0,ref:0,disc:[],err:null,ready:[],votes:[],paused:false,pausedBy:-1,lastBy:-1,phase:'ready',note});
+  checkReady();push();
+}
+function checkReady(){if(G.phase==='ready'&&humans().every(i=>G.ready.includes(i))){G.phase='play';G.note='';schedule()}}
+function act(si,a){
+  if(!G||si<0||!G.seats[si]||!a)return;
+  if(a.k==='ready'){if(G.phase!=='ready'||G.ready.includes(si))return;G.ready.push(si);checkReady();push()}
+  else if(a.k==='play')playCard(si,Number(a.c));
+  else if(a.k==='star'){
+    if(G.phase!=='play'||G.paused||G.stars<1)return;
+    const j=G.votes.indexOf(si);if(j<0)G.votes.push(si);else G.votes.splice(j,1);
+    const need=humans().filter(i=>G.seats[i].hand.length);
+    if(j<0&&need.every(i=>G.votes.includes(i)))return applyStar();
+    push();
+  }else if(a.k==='pause'){if(G.phase!=='play')return;G.paused=!G.paused;G.pausedBy=si;if(G.paused)clearT();else schedule();push()}
+}
+function playCard(si,c){
+  const p=G.seats[si];if(G.phase!=='play'||G.paused||!p.hand.includes(c))return;
+  p.hand.splice(p.hand.indexOf(c),1);G.last=c;G.ref=Math.max(G.ref,c);G.lastBy=si;G.disc=[];G.err=null;G.votes=[];
+  const low=[];G.seats.forEach((q,i)=>{const l=q.hand.filter(x=>x<c);if(l.length){low.push({s:i,cs:l});q.hand=q.hand.filter(x=>x>c)}});
+  if(low.length){
+    G.lives--;G.disc=low.flatMap(l=>l.cs.map(x=>({c:x,s:l.s})));G.err={s:si,c,low};clearT();
+    if(G.lives<=0){G.phase='over';return push()}
+    G.phase='hold';push();
+    timers.push(setTimeout(()=>{if(allEmpty())return levelDone();G.phase='play';schedule();push()},2400));return;
+  }
+  if(allEmpty())return levelDone();
+  schedule();push();
+}
+function applyStar(){
+  clearT();G.stars--;G.votes=[];G.err=null;
+  G.disc=G.seats.map((s,i)=>s.hand.length?{c:s.hand.shift(),s:i,star:1}:null).filter(Boolean);
+  G.ref=Math.max(G.ref,...G.disc.map(d=>d.c));
+  if(allEmpty())return levelDone();
+  G.phase='hold';push();
+  timers.push(setTimeout(()=>{G.phase='play';schedule();push()},1600));
+}
+function levelDone(){
+  clearT();if(G.level>=G.max){G.phase='win';return push()}
+  let r='';
+  if(STAR_AT.includes(G.level)&&G.stars<3){G.stars++;r=' Dere fikk en kastestjerne.'}
+  if(LIFE_AT.includes(G.level)&&G.lives<5){G.lives++;r=' Dere fikk et ekstra liv.'}
+  const done=G.level;G.level++;deal(`Nivå ${done} klart!${r}`);
+}
+function schedule(){
+  clearT();if(!G||G.phase!=='play'||G.paused)return;
+  G.seats.forEach((s,i)=>{if(!s.bot||!s.hand.length)return;const c=s.hand[0],gap=Math.max(1,c-G.ref);
+    timers.push(setTimeout(()=>playCard(i,c),650+G.tempo*Math.pow(gap,.92)*(.8+Math.random()*.4)))});
+}
+function push(){G.n++;V=G;render();if(mp&&isHost)net.presence({g:G}).catch(()=>{})}
+function restart(){
+  const keep=G.seats.filter(s=>s.bot||s.id===myId||!mp||tablePeers().some(p=>p.peer===s.id));
+  if(mp)syncSeqs();newGame(keep.slice(0,4));
+}
+
+/* ---------- handlinger fra denne skjermen ---------- */
+const myIdx=()=>V?V.seats.findIndex(s=>s.id===myId):-1;
+function send(a){
+  if(isHost){act(myIdx(),a);return}
+  if(a.k==='play')pending.add(a.c);
+  acts=[...acts,{s:++seq,...a}].slice(-8);
+  net.presence({acts});
+  render();
+}
+function myHand(){const m=myIdx();return m<0?[]:V.seats[m].hand.map(Number).filter(c=>!pending.has(c))}
+
+/* ---------- visning ---------- */
+const nm=i=>i===myIdx()?'du':(V.seats[i]?String(V.seats[i].name):'noen');
+const errText=g=>`${cap(nm(g.err.s))} la ${g.err.c}, men ${g.err.low.map(l=>`${nm(l.s)} hadde ${l.cs.join(' og ')}`).join(', ')}. Laget mister ett liv.`;
+
+function renderIdle(){
+  $('sLevel').textContent='–';$('sMax').textContent='';$('sLives').textContent='–';$('sStars').textContent='–';
+  setHTML($('opps'),'');setHTML($('hand'),'');$('disc').textContent='';
+  const p=$('pile');p.className='big empty';p.textContent=ui==='lobby'?'Venter på spillerne':'Velg hvordan dere vil spille';
+  $('starBtn').disabled=true;$('pauseBtn').disabled=true;$('center').classList.add('still');
+}
+
+function render(){
+  if(ui!=='game'||!V)return;
+  const g=V,me=myIdx(),hand=me>=0?g.seats[me].hand.map(Number):[];
+  if(g.level!==prev.level)pending.clear();
+  for(const c of [...pending])if(!hand.includes(c))pending.delete(c);
+  const changed=g.n!==prev.n,newCard=changed&&g.last&&g.last!==prev.last;
+  if(changed){
+    if(g.phase==='ready'&&(prev.phase!=='ready'||prev.level!==g.level))live(`${g.note?g.note+' ':''}Nivå ${g.level}. ${me>=0?'Dine kort: '+hand.join(', ')+'.':''}`);
+    else if(g.phase==='hold'&&prev.phase!=='hold')g.err?alertMsg(errText(g)):live('Kastestjerne brukt. Kastet: '+g.disc.map(d=>`${nm(d.s)} ${d.c}`).join(', ')+'.');
+    else if(g.phase==='over'&&prev.phase!=='over')alertMsg((g.err?errText(g)+' ':'')+`Spillet er over på nivå ${g.level}.`);
+    else if(g.phase==='win'&&prev.phase!=='win')live('Dere klarte alle nivåene!');
+    else if(newCard)live(`${cap(nm(g.lastBy))} la ${g.last}.`);
+    else if(g.paused!==prev.paused)live(g.paused?`Pause – ${nm(g.pausedBy)} løftet hånden.`:'Videre. Tellingen starter på nytt fra stabelen.');
+  }
+  $('sLevel').textContent=g.level;$('sMax').textContent='/'+g.max;$('sLives').textContent=g.lives;$('sStars').textContent=g.stars;
+
+  setHTML($('opps'),g.seats.map((s,i)=>{if(i===me)return '';
+    const k=Array.isArray(s.hand)?s.hand.length:0;
+    let st=`${k} kort igjen`;
+    if(g.phase==='ready')st=s.bot||g.ready.includes(i)?'✓ Klar':'Samler seg …';
+    else if(g.votes.includes(i))st='★ Vil bruke stjerne';
+    return `<div class="opp${newCard&&g.lastBy===i?' hot':''}"><div><h2>${esc(s.name)}</h2><p>${esc(st)}</p></div><div class="backs" aria-hidden="true">${'<span></span>'.repeat(Math.min(k,8))}</div></div>`}).join(''));
+
+  const pile=$('pile');
+  if(g.last){if(newCard||pile.classList.contains('empty')){pile.className='big';void pile.offsetWidth;pile.className='big drop'}pile.innerHTML=`<small>Øverst</small>${esc(g.last)}`;pile.setAttribute('aria-label',`Øverste kort: ${g.last}`)}
+  else{pile.className='big empty';pile.textContent='Ingen kort lagt ennå';pile.removeAttribute('aria-label')}
+  $('disc').innerHTML=g.disc.length?(g.disc[0].star?'Kastestjerne: ':'Kastet: ')+g.disc.map(d=>`<s>${esc(d.c)}</s> (${esc(nm(d.s))})`).join(', '):'';
+
+  let pn='';
+  if(g.phase==='ready'){
+    const waiting=g.seats.map((s,i)=>i).filter(i=>!g.seats[i].bot&&!g.ready.includes(i)&&i!==me).map(nm);
+    pn=`${g.note?`<p class="note">${esc(g.note)}</p>`:''}<h2>Nivå ${esc(g.level)}</h2>`+
+      (me>=0&&!g.ready.includes(me)?`<p>${esc(g.level)} kort hver. Legg hånden på bordet, pust rolig, og trykk Klar når du er samlet.</p><button class="btn" type="button" data-a="ready">Klar</button>`
+      :`<p>Venter på ${esc(waiting.join(', ')||'de andre')} …</p>`);
+  }else if(g.phase==='play'){
+    const others=g.votes.filter(i=>i!==me);
+    pn=g.paused?`<h2>Pause</h2><p>${esc(cap(nm(g.pausedBy)))} løftet hånden. Trykk Fortsett når dere har funnet roen.</p>`
+      :others.length&&!g.votes.includes(me)?`<p class="note">${esc(cap(others.map(nm).join(' og ')))} vil bruke en kastestjerne. Trykk ★ for å bli enig.</p>`
+      :g.votes.includes(me)?'<p>Du har foreslått kastestjerne. Venter på at de andre blir enige …</p>':'<p>Tellingen er i gang …</p>';
+  }else if(g.phase==='hold')pn=g.err?`<p class="err">${esc(errText(g))}</p>`:'<p>Kastestjerne brukt – alle viste sitt laveste kort.</p>';
+  else{
+    const win=g.phase==='win';
+    pn=`<h2>${win?'Dere klarte alle nivåene!':'Spillet er over'}</h2>${!win&&g.err?`<p class="err">${esc(errText(g))}</p>`:''}<p>${win?`Alle ${esc(g.max)} nivåer i samklang. Det er sjelden.`:`Dere kom til nivå ${esc(g.level)} av ${esc(g.max)}.`}</p>`+
+      (isHost?`<button class="btn" type="button" data-a="again">Spill igjen</button><button class="btn ghost" type="button" data-a="${mp?'leave':'tostart'}">Til start</button>`
+      :`<p class="small">Venter på at verten starter på nytt …</p><button class="btn ghost" type="button" data-a="leave">Forlat bordet</button>`);
+  }
+  const pc=setHTML($('panel'),pn);
+  if(pc&&changed&&(g.phase==='ready'||g.phase==='over'||g.phase==='win')){const b=$('panel').querySelector('button');if(b&&me>=0&&!(g.phase==='ready'&&g.ready.includes(me)))b.focus()}
+
+  const canPlay=g.phase==='play'&&!g.paused&&me>=0;
+  setHTML($('hand'),me<0?'<li class="hint">Du ser på.</li>':myHand().map(c=>`<li><button type="button" class="card" data-c="${c}" ${canPlay?'':'disabled'} aria-label="Legg kort ${c}">${c}</button></li>`).join('')||'<li class="hint">Du har ingen kort igjen – vent på de andre.</li>');
+  const sb=$('starBtn');sb.disabled=!(canPlay&&g.stars>0);
+  sb.textContent=g.votes.includes(me)?'★ Trekk forslaget':g.votes.length?'★ Bli enig om kastestjerne':'★ Foreslå kastestjerne';
+  const pb=$('pauseBtn');pb.disabled=!(g.phase==='play'&&me>=0);pb.textContent=g.paused?'▶ Fortsett':'✋ Pause';pb.setAttribute('aria-pressed',String(!!g.paused));
+  $('center').classList.toggle('still',g.paused||g.phase!=='play');
+  prev={n:g.n,level:g.level,phase:g.phase,last:g.last,paused:g.paused};
+}
+
+function setupPanel(msg){
+  ui='setup';
+  $('panel').innerHTML=`<h2>Klar for å lese tanker?</h2><p>Ingen snakker – dere må finne rytmen sammen.</p>
+  <fieldset><legend>Hvordan vil du spille?</legend><div class="seg">${radio('mode','solo',mode==='solo','Mot datamaskinen')}${radio('mode','mp',mode==='mp','Med andre')}</div></fieldset>
+  <div id="soloBox" ${mode==='solo'?'':'hidden'}>
+    <fieldset><legend>Antall spillere</legend><div class="seg">${[2,3,4].map(n=>radio('n',n,n===nSolo,n+' spillere')).join('')}</div></fieldset>
+    <fieldset><legend>Tempo hos medspillerne</legend><div class="seg">${TEMPOS.map(([v,l])=>radio('t',v,v===tempo,l)).join('')}</div></fieldset>
+    <button class="btn" type="button" data-a="solo">Start spillet</button>
+  </div>
+  <div id="mpBox" ${mode==='mp'?'':'hidden'}>
+    <label class="field">Ditt navn<input id="nick" autocomplete="nickname" maxlength="20" value="${esc(nick)}"></label>
+    <button class="btn" type="button" data-a="create">Lag nytt bord</button>
+    <p class="or">eller bli med</p>
+    <label class="field">Kode fra verten<input id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="ABCD"></label>
+    <button class="btn ghost" type="button" data-a="join">Bli med</button>
+    <p class="small">Alle åpner dette spillet på sin egen telefon eller PC, med nett. Ingen innlogging trengs. Hold skjermen på mens dere spiller.</p>
+  </div>
+  <p class="err" id="setupMsg" role="status">${esc(msg||'')}</p>`;
+  $('panel')._h=null;
+  renderIdle();
+}
+
+/* ---------- hendelser ---------- */
+function startSolo(){
+  mp=false;isHost=true;myId='me';ui='game';
+  newGame([{id:'me',name:'Du',bot:false},...BOTS.slice(0,nSolo-1).map(name=>({id:'bot-'+name,name,bot:true}))]);
+}
+$('panel').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;
+  const a=b.dataset.a;
+  if(a==='solo')startSolo();
+  else if(a==='create')createTable();
+  else if(a==='join')joinTable();
+  else if(a==='host-start')hostStart();
+  else if(a==='leave')leave('');
+  else if(a==='tostart')leave('');
+  else if(a==='again')restart();
+  else if(a==='ready')send({k:'ready'});
+});
+$('panel').addEventListener('change',e=>{
+  const t=e.target;if(t.name==='mode'){mode=t.value;$('soloBox').hidden=mode!=='solo';$('mpBox').hidden=mode!=='mp';$('setupMsg').textContent=''}
+  else if(t.name==='n')nSolo=+t.value;
+  else if(t.name==='t')tempo=+t.value;
+  else if(t.name==='b'){bots=+t.value;renderLobby()}
+});
+$('panel').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='joinCode'){e.preventDefault();joinTable()}});
+$('hand').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b||b.disabled)return;send({k:'play',c:+b.dataset.c});const f=$('hand').querySelector('button:not(:disabled)');if(f)f.focus()});
+$('starBtn').addEventListener('click',()=>send({k:'star'}));
+$('pauseBtn').addEventListener('click',()=>send({k:'pause'}));
+
+function setView(v){
+  $('game').hidden=v!=='game';$('rules').hidden=v!=='rules';
+  document.querySelectorAll('nav [data-view]').forEach(b=>b.dataset.view===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(v==='rules'&&ui==='game'&&V&&V.phase==='play'&&!V.paused&&myIdx()>=0)send({k:'pause'});
+  $('main').focus();
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+document.addEventListener('keydown',e=>{
+  if((e.key==='l'||e.key==='L')&&!e.target.closest('input')&&ui==='game'&&V&&V.phase==='play'&&!V.paused){const h=myHand();if(h.length)send({k:'play',c:h[0]})}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ui==='game'&&V&&V.phase==='play'&&!V.paused&&myIdx()>=0)send({k:'pause'})});
+
+{const b=(new URLSearchParams(location.search).get('bord')||'').toUpperCase();
+  if(/^[A-Z]{4}$/.test(b)){mode='mp';setupPanel('');$('joinCode').value=b;$('nick').focus()}else setupPanel('')}
+window.addEventListener('pagehide',()=>{if(mp)net.close()});
+}
+</script>
+</body>
+</html>
