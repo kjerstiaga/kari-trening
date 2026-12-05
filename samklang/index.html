@@ -165,7 +165,7 @@ legend{font-weight:700;margin:0 auto 6px}
   <h2>Pause</h2>
   <p>Mister noen rytmen, kan hvem som helst trykke Pause (som å løfte hånden ved bordet). Når dere fortsetter, starter alle tellingen på nytt fra kortet som ligger øverst.</p>
   <h2>Spill sammen med andre</h2>
-  <p>Én lager et bord og får en firebokstavskode. De andre åpner det samme spillet på sin egen telefon, velger «Med andre» og skriver inn koden. Verten kan fylle opp med datamotspillere til dere er fire. Alle må være logget inn i Claude og ha fått spillet delt med seg.</p>
+  <p>Én lager et bord og får en firebokstavskode. De andre åpner det samme spillet på sin egen telefon, velger «Med andre» og skriver inn koden. Verten kan fylle opp med datamotspillere til dere er fire. Det eneste som trengs, er nett – ingen innlogging. Verten kan også sende en lenke som fyller inn koden. Verten må holde spillet åpent, for det er verten som styrer bordet. Hold skjermen på mens dere spiller: lukker noen appen, settes spillet på pause, og mister noen forbindelsen, tar en datamotspiller over plassen.</p>
   <p><button type="button" class="btn" data-view="game">Til spillet</button></p>
 </section>
 </main>
@@ -173,6 +173,7 @@ legend{font-weight:700;margin:0 auto 6px}
 <div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
 <div class="sr" id="alert" role="alert" aria-atomic="true"></div>
 
+<script src="peerjs.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -184,7 +185,7 @@ const STAR_AT=[2,5,8],LIFE_AT=[3,6,9];
 const BOTS=['Ada','Bo','Cleo','Dag'];
 const TEMPOS=[[230,'Rolig'],[160,'Normalt'],[110,'Raskt']];
 let G=null,V=null,isHost=true,mp=false,myId='me',ui='setup',code='',nick='',timers=[];
-let room=null,myPeer=null,peers=[],acts=[],seq=0,lastSeq={},pending=new Set(),hostSeen=false;
+let myPeer=null,peers=[],acts=[],seq=0,lastSeq={},pending=new Set(),hostSeen=false;
 let mode='solo',tempo=160,nSolo=2,bots=0;
 let prev={n:-1,level:0,phase:'',last:0,paused:false};
 try{nick=localStorage.getItem('samklang-nick')||''}catch(e){}
@@ -195,10 +196,54 @@ const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
 const radio=(name,val,checked,label)=>`<label><input type="radio" name="${name}" value="${val}" ${checked?'checked':''}><span>${label}</span></label>`;
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
-/* ---------- rom (flerspiller) ---------- */
-const roomP=(window.claude&&typeof window.claude.use==='function')?window.claude.use('room').catch(()=>null):Promise.resolve(null);
-roomP.then(r=>{room=r;if(!r)return;r.onPeers(ch=>{peers=ch.peers;const me=peers.find(p=>p.sameTab);if(me)myPeer=me.peer;onRoom()},()=>{room=null;if(mp)leave('Forbindelsen til bordet ble brutt.')})});
+/* ---------- nett (flerspiller via PeerJS, uten innlogging) ----------
+   Verten er knutepunktet: de andre kobler seg direkte til verten (WebRTC).
+   Verten samler alles «presence» og sender hele lista ut igjen. */
+const PREFIX='samklang-v1-';
+const net={peer:null,me:null,pres:{},list:{},conns:{},host:false,hostConn:null,
+  peers(){return Object.entries(this.list).map(([id,p])=>({peer:id,kind:'viewer',sameTab:id===this.me,presence:p}))},
+  presence(o){Object.assign(this.pres,o);
+    if(this.host){this.list[this.me]={...this.pres};this.bcast()}
+    else if(this.hostConn&&this.hostConn.open)this.hostConn.send({t:'p',p:this.pres});
+    return Promise.resolve()},
+  bcast(){const m={t:'l',l:this.list};for(const c of Object.values(this.conns))if(c.open)try{c.send(m)}catch(e){}this.changed()},
+  changed(){peers=this.peers();onRoom()},
+  open(id){return new Promise((res,rej)=>{
+    const opts={...(window.SAMKLANG_PEER||{}),debug:0};
+    const pr=id?new Peer(id,opts):new Peer(opts);
+    let done=false;
+    pr.on('open',pid=>{if(done)return;done=true;this.peer=pr;this.me=pid;res(true)});
+    pr.on('error',e=>{if(!done){done=true;pr.destroy();rej(e.type||'error')}});
+    pr.on('disconnected',()=>{if(this.peer===pr&&!pr.destroyed)try{pr.reconnect()}catch(e){}});
+    pr.on('connection',c=>this.accept(c));
+    setTimeout(()=>{if(!done){done=true;pr.destroy();rej('timeout')}},12000);
+  })},
+  accept(c){
+    if(!this.host||Object.keys(this.conns).length>=8){c.on('open',()=>c.close());return}
+    c.on('open',()=>{this.conns[c.peer]=c;c.send({t:'l',l:this.list})});
+    c.on('data',m=>{if(!m||m.t!=='p'||typeof m.p!=='object'||!m.p)return;
+      const p=m.p;this.list[c.peer]={code:typeof p.code==='string'?p.code:null,nick:String(p.nick||'').slice(0,20),host:null,g:null,acts:Array.isArray(p.acts)?p.acts.slice(-8):[]};
+      this.bcast()});
+    const gone=()=>{if(!this.conns[c.peer]&&!this.list[c.peer])return;delete this.conns[c.peer];delete this.list[c.peer];this.bcast()};
+    c.on('close',gone);c.on('error',gone);
+  },
+  connect(id){return new Promise((res,rej)=>{
+    const c=this.peer.connect(id,{serialization:'json',reliable:true});let done=false;
+    const fail=t=>{if(!done){done=true;rej(t)}};
+    c.on('open',()=>{if(done)return;done=true;this.hostConn=c;
+      c.on('data',m=>{if(m&&m.t==='l'&&m.l&&typeof m.l==='object'){this.list=m.l;this.changed()}});
+      c.on('close',()=>{if(this.hostConn===c&&mp)leave('Forbindelsen til verten ble brutt.')});
+      c.send({t:'p',p:this.pres});res(true)});
+    this.peer.on('error',e=>{if(e.type==='peer-unavailable')fail('peer-unavailable')});
+    setTimeout(()=>fail('timeout'),10000);
+  })},
+  close(){const p=this.peer;Object.assign(this,{peer:null,me:null,pres:{},list:{},conns:{},host:false,hostConn:null});peers=[];if(p)try{p.destroy()}catch(e){}}
+};
 const tablePeers=()=>peers.filter(p=>p.kind==='viewer'&&p.presence&&p.presence.code===code);
+const shareURL=()=>location.origin+location.pathname+'?bord='+code;
+const newCode=()=>{const L='ABCDEFGHJKLMNPRSTUVWXYZ';return [0,0,0,0].map(()=>L[Math.floor(Math.random()*L.length)]).join('')};
+const NETERR={'browser-incompatible':'Nettleseren din støtter ikke direkte tilkobling. Prøv en annen nettleser.',network:'Fikk ikke kontakt med tilkoblingstjenesten. Sjekk nettet.','server-error':'Tilkoblingstjenesten svarer ikke. Prøv igjen om litt.',timeout:'Tilkoblingen tok for lang tid. Sjekk nettet og prøv igjen.','peer-unavailable':'Fant ikke noe bord med den koden. Sjekk koden og at verten har bordet åpent.'};
+const netErr=t=>NETERR[t]||'Noe gikk galt med tilkoblingen. Prøv igjen.';
 
 function onRoom(){
   if(!mp||!code)return;
@@ -216,7 +261,7 @@ function onRoom(){
     G.seats.forEach(s=>{if(!s.bot&&s.id!==myId&&!tp.some(p=>p.peer===s.id)){s.bot=true;s.name+=' (data)';ch=true}});
     if(ch){checkReady();if(G.phase==='play'&&!G.paused)schedule();push()}
   }else{
-    const h=tp.find(p=>p.presence.host&&!p.sameTab);
+    const h=tp.find(p=>p.peer===PREFIX+code&&p.presence.host&&!p.sameTab);
     if(h){
       hostSeen=true;const g=h.presence.g;
       if(g&&typeof g==='object'&&Array.isArray(g.seats)){ui='game';V=g;render()}
@@ -226,35 +271,39 @@ function onRoom(){
   }
 }
 
-async function getRoom(){
-  $('setupMsg').textContent='Kobler til …';
-  await roomP;
-  if(!room){$('setupMsg').textContent='Flerspiller er ikke tilgjengelig her. Åpne spillet i Claude-appen eller på claude.ai, logget inn.';return false}
-  for(let i=0;i<30&&!myPeer;i++){const me=room.peers().find(p=>p.sameTab);if(me)myPeer=me.peer;else await new Promise(r=>setTimeout(r,100))}
-  if(!myPeer){$('setupMsg').textContent='Fikk ikke kontakt med bordet. Prøv igjen om litt.';return false}
-  return true;
-}
 function readNick(){nick=($('nick').value||'').trim().slice(0,20);if(!nick){$('setupMsg').textContent='Skriv inn navnet ditt først.';$('nick').focus();return false}try{localStorage.setItem('samklang-nick',nick)}catch(e){}return true}
 
 async function createTable(){
-  if(!readNick()||!(await getRoom()))return;
-  const L='ABCDEFGHJKLMNPRSTUVWXYZ';code=[0,0,0,0].map(()=>L[Math.floor(Math.random()*L.length)]).join('');
-  mp=true;isHost=true;myId=myPeer;ui='lobby';
-  room.presence({code,nick,host:true,g:null,acts:null}).catch(()=>{});
+  if(!readNick())return;
+  if(!window.Peer){$('setupMsg').textContent='Fikk ikke lastet flerspiller. Last siden på nytt med nett.';return}
+  $('setupMsg').textContent='Lager bord …';
+  let c='';
+  for(let t=0;t<5&&!c;t++){
+    const tryC=newCode();
+    try{await net.open(PREFIX+tryC);c=tryC}catch(e){if(e!=='unavailable-id'){$('setupMsg').textContent=netErr(e);return}}
+  }
+  if(!c){$('setupMsg').textContent=netErr('');return}
+  code=c;net.host=true;myPeer=net.me;mp=true;isHost=true;myId=myPeer;ui='lobby';
+  net.presence({code,nick,host:true,g:null,acts:null});
   renderLobby();
 }
 async function joinTable(){
   if(!readNick())return;
   const c=($('joinCode').value||'').trim().toUpperCase();
   if(!/^[A-Z]{4}$/.test(c)){$('setupMsg').textContent='Koden er fire bokstaver.';$('joinCode').focus();return}
-  if(!(await getRoom()))return;
-  code=c;mp=true;isHost=false;myId=myPeer;ui='lobby';hostSeen=false;acts=[];
-  room.presence({code,nick,host:null,g:null,acts:[]}).catch(()=>{});
+  if(!window.Peer){$('setupMsg').textContent='Fikk ikke lastet flerspiller. Last siden på nytt med nett.';return}
+  $('setupMsg').textContent='Kobler til bordet …';
+  try{
+    await net.open();
+    net.pres={code:c,nick,host:null,g:null,acts:[]};
+    await net.connect(PREFIX+c);
+  }catch(e){net.close();$('setupMsg').textContent=netErr(e);return}
+  code=c;myPeer=net.me;mp=true;isHost=false;myId=myPeer;ui='lobby';hostSeen=false;acts=[];
   renderLobby();onRoom();
 }
 function leave(msg){
-  clearT();if(room&&mp)room.presence({code:null,host:null,g:null,acts:null}).catch(()=>{});
-  mp=false;isHost=true;code='';G=V=null;ui='setup';hostSeen=false;pending.clear();prev={n:-1,level:0,phase:'',last:0,paused:false};
+  clearT();const was=mp;mp=false;if(was)net.close();
+  isHost=true;code='';G=V=null;ui='setup';hostSeen=false;pending.clear();prev={n:-1,level:0,phase:'',last:0,paused:false};
   setupPanel(msg||'');
 }
 function syncSeqs(){for(const p of tablePeers()){const a=Array.isArray(p.presence.acts)?p.presence.acts:[];lastSeq[p.peer]=Math.max(0,...a.map(x=>+x.s||0))}}
@@ -265,7 +314,7 @@ function renderLobby(){
   const list=tp.map(p=>`<li>${esc(p.presence.nick||'Uten navn')}${p.presence.host?' · vert':''}${p.sameTab?' · deg':''}</li>`).join('')||'<li>Bare deg så langt</li>';
   if(isHost){
     const hn=Math.max(1,Math.min(tp.length,4)),maxB=4-hn;if(bots>maxB)bots=maxB;
-    setHTML($('panel'),`<h2>Ditt bord</h2><p>Be de andre åpne spillet, velge «Med andre» og skrive inn koden:</p><span class="code" aria-label="Kode ${esc(code.split('').join(' '))}">${esc(code)}</span>
+    setHTML($('panel'),`<h2>Ditt bord</h2><p>Be de andre åpne spillet, velge «Med andre» og skrive inn koden:</p><span class="code" aria-label="Kode ${esc(code.split('').join(' '))}">${esc(code)}</span><p class="small">Eller send lenken: <a href="${esc(shareURL())}" style="color:inherit">${esc(shareURL())}</a></p>
     <h3>Ved bordet (${tp.length||1})</h3><ul class="plist">${list}</ul>${tp.length>4?'<p class="err">Maks fire spillere – de fire første får plass.</p>':''}
     <fieldset><legend>Datamotspillere i tillegg</legend><div class="seg">${[...Array(maxB+1)].map((_,i)=>radio('b',i,i===bots,i===0?'Ingen':i)).join('')}</div></fieldset>
     ${bots?`<fieldset><legend>Tempo hos datamotspillerne</legend><div class="seg">${TEMPOS.map(([v,l])=>radio('t',v,v===tempo,l)).join('')}</div></fieldset>`:''}
@@ -347,7 +396,7 @@ function schedule(){
   G.seats.forEach((s,i)=>{if(!s.bot||!s.hand.length)return;const c=s.hand[0],gap=Math.max(1,c-G.ref);
     timers.push(setTimeout(()=>playCard(i,c),650+G.tempo*Math.pow(gap,.92)*(.8+Math.random()*.4)))});
 }
-function push(){G.n++;V=G;render();if(mp&&isHost&&room)room.presence({g:G}).catch(()=>{})}
+function push(){G.n++;V=G;render();if(mp&&isHost)net.presence({g:G}).catch(()=>{})}
 function restart(){
   const keep=G.seats.filter(s=>s.bot||s.id===myId||!mp||tablePeers().some(p=>p.peer===s.id));
   if(mp)syncSeqs();newGame(keep.slice(0,4));
@@ -359,7 +408,7 @@ function send(a){
   if(isHost){act(myIdx(),a);return}
   if(a.k==='play')pending.add(a.c);
   acts=[...acts,{s:++seq,...a}].slice(-8);
-  if(room)room.presence({acts}).catch(()=>{});
+  net.presence({acts});
   render();
 }
 function myHand(){const m=myIdx();return m<0?[]:V.seats[m].hand.map(Number).filter(c=>!pending.has(c))}
@@ -448,7 +497,7 @@ function setupPanel(msg){
     <p class="or">eller bli med</p>
     <label class="field">Kode fra verten<input id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="ABCD"></label>
     <button class="btn ghost" type="button" data-a="join">Bli med</button>
-    <p class="small">Alle åpner dette spillet på sin egen skjerm. De må være logget inn i Claude og ha fått spillet delt med seg.</p>
+    <p class="small">Alle åpner dette spillet på sin egen telefon eller PC, med nett. Ingen innlogging trengs. Hold skjermen på mens dere spiller.</p>
   </div>
   <p class="err" id="setupMsg" role="status">${esc(msg||'')}</p>`;
   $('panel')._h=null;
@@ -495,7 +544,9 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&ui==='game'&&V&&V.phase==='play'&&!V.paused&&myIdx()>=0)send({k:'pause'})});
 
-setupPanel('');
+{const b=(new URLSearchParams(location.search).get('bord')||'').toUpperCase();
+  if(/^[A-Z]{4}$/.test(b)){mode='mp';setupPanel('');$('joinCode').value=b;$('nick').focus()}else setupPanel('')}
+window.addEventListener('pagehide',()=>{if(mp)net.close()});
 }
 </script>
 </body>
