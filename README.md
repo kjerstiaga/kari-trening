@@ -6,6 +6,8 @@ Hele appen er én HTML-fil. Den kan installeres på telefonen og virker uten net
 
 I mappen [`samklang/`](samklang/) ligger også kortspillet **Samklang**, et rolig samarbeidsspill uten ord.
 
+I mappen [`gtd/`](gtd/) ligger **GTD – Få ting gjort**, en oppgaveapp i Kraft-designet.
+
 ---
 
 ## Installer på telefonen
@@ -121,6 +123,7 @@ Appen trenger ikke noe byggesteg. Med **GitHub Pages**:
 | `index.html` | Hele appen: HTML, CSS og JavaScript. |
 | `manifest.webmanifest` | Navn, farger og ikoner for installasjon. |
 | `sw.js` | Service worker som gjør at appen virker uten nett. |
+| `gtd/` | GTD-appen, se [`gtd/README.md`](gtd/README.md). |
 | `icons/` | App-ikon som SVG og PNG (192, 512, maskerbar 512 og 180 for iPhone). |
 
 ## Teknisk
