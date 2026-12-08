@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Innboks – GTD</title>
+<meta name="description" content="Få ting gjort: fang, avklar, organiser og gjennomgå. Lagres bare i nettleseren.">
+<meta name="theme-color" content="#FAF6F1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1A1613" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
+<style>
+/* ---- Kraft-designsystemet: varm og lys palett, Atkinson Hyperlegible, større tekst.
+   Samme tokens som i Løft og løp. Kontrast er sjekket: tekst minst 4.5:1, kanter på felt minst 3:1. ---- */
+:root{
+  --f-disp:'Bricolage Grotesque',system-ui,sans-serif;
+  --f-body:'Atkinson Hyperlegible Next',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --bg:#FAF6F1;--surf:#FFFFFF;--surf2:#F1EBE3;--line:#D6CABC;
+  --fg:#231C17;--mut:#5E534A;--acc:#A8432A;--on-acc:#FFFFFF;--focus:#1A56C4;
+  --warn:#7A4F00;--danger:#9B2C1F;--good:#2D6A3A;
+  --ctl:#857868; /* kant på skjemafelt, minst 3:1 (WCAG 1.4.11) */
+  --shadow:0 1px 2px rgba(35,28,23,.06),0 4px 16px rgba(35,28,23,.08);
+  --card-border:transparent;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1A1613;--surf:#252019;--surf2:#302922;--line:#4A3F36;
+  --fg:#F4EDE5;--mut:#C2B5A8;--acc:#F08A6C;--on-acc:#1A1613;--focus:#8FB6FF;
+  --warn:#F2BF5E;--danger:#FF9B8A;--good:#7FCF8E;--ctl:#8E7F70;
+  --shadow:none;--card-border:var(--line);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1A1613;--surf:#252019;--surf2:#302922;--line:#4A3F36;
+  --fg:#F4EDE5;--mut:#C2B5A8;--acc:#F08A6C;--on-acc:#1A1613;--focus:#8FB6FF;
+  --warn:#F2BF5E;--danger:#FF9B8A;--good:#7FCF8E;--ctl:#8E7F70;
+  --shadow:none;--card-border:var(--line);color-scheme:dark}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding:1.5rem}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);
+  font-size:clamp(17px,.3vw + 16px,18px);line-height:1.55;min-height:100vh;min-height:100dvh;
+  padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.wrap{max-width:46rem;margin:0 auto;padding:0 1rem}
+h1,h2,h3{font-family:var(--f-disp);font-weight:800;line-height:1.2;letter-spacing:-.01em}
+h1{font-size:clamp(1.6rem,1.3rem + 1.4vw,2.2rem);margin:1.25rem 0 .5rem}
+h2{font-size:clamp(1.3rem,1.15rem + .7vw,1.65rem);margin:1.25rem 0 .5rem}
+h3{font-size:1.1rem;font-weight:600;margin:.25rem 0 .5rem}
+p{margin:.5rem 0}
+a{color:var(--acc)}
+
+/* Synlig fokus (2.4.7, 2.4.13): tykk ring med luft rundt, også på mørk bakgrunn */
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
+h2:focus,h2:focus-visible{outline-offset:6px}
+.skip{position:absolute;left:1rem;top:-200px;z-index:10;background:var(--acc);color:var(--on-acc);
+  padding:.75rem 1.1rem;border-radius:14px;font-weight:700;text-decoration:none}
+.skip:focus{top:1rem}
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+.muted{color:var(--mut)}
+.meta{font-size:.92rem;color:var(--mut)}
+.warn{color:var(--warn);font-weight:700}
+.empty{color:var(--mut);font-style:italic}
+
+/* Meny: faner som brytes på flere linjer i stedet for sidelengs scrolling (1.4.10) */
+nav ul{list-style:none;display:flex;flex-wrap:wrap;gap:.5rem;padding:0;margin:.5rem 0 1rem}
+nav button{min-height:44px;padding:.5rem 1rem;border:1px solid var(--ctl);background:var(--surf);color:var(--fg);
+  border-radius:999px;font:inherit;font-weight:600;cursor:pointer}
+nav button:hover{background:var(--surf2)}
+nav button[aria-current="page"]{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+
+.card{background:var(--surf);border:1px solid var(--card-border);border-radius:20px;box-shadow:var(--shadow);padding:1rem 1.15rem;margin:1rem 0}
+.card > h3:first-child{margin-top:0}
+
+input[type=text],select{width:100%;min-height:48px;padding:.55rem .8rem;font:inherit;color:var(--fg);
+  background:var(--surf);border:2px solid var(--ctl);border-radius:12px}
+input[aria-invalid="true"]{border-color:var(--danger)}
+.err{color:var(--danger);font-weight:700;margin:.35rem 0 0}
+.err:empty{display:none}
+.field{margin:.85rem 0}
+.field > label,.lbl{display:block;font-weight:700;margin-bottom:.3rem}
+.hint{display:block;font-size:.92rem;color:var(--mut);margin:-.15rem 0 .35rem}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.row input[type=text]{flex:1 1 12rem;width:auto}
+
+.btn{min-height:44px;min-width:44px;padding:.5rem 1.1rem;border:2px solid var(--acc);background:var(--acc);color:var(--on-acc);
+  border-radius:14px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.pri{border-radius:999px}
+.btn.ghost{background:transparent;color:var(--fg);border-color:var(--ctl)}
+.btn.ghost:hover{background:var(--surf2)}
+.btn.danger{background:transparent;color:var(--danger);border-color:var(--danger)}
+.btn.danger:hover{background:var(--surf2)}
+.btn.small{padding:.4rem .85rem}
+
+ul.items{list-style:none;padding:0;margin:0}
+ul.items > li{display:flex;flex-direction:column;gap:.4rem;padding:.7rem 0;border-bottom:1px solid var(--line)}
+ul.items > li:last-child{border-bottom:0}
+.txt{overflow-wrap:anywhere}
+.check{display:flex;align-items:center;gap:.7rem;min-height:44px}
+.check label{flex:1;cursor:pointer;overflow-wrap:anywhere;padding:.35rem 0}
+.check input{width:1.5rem;height:1.5rem;flex:0 0 auto;accent-color:var(--acc);margin:0}
+.is-done label{text-decoration:line-through;color:var(--mut)}
+.opt{display:flex;align-items:center;gap:.7rem;min-height:44px;cursor:pointer}
+.opt input{width:1.35rem;height:1.35rem;accent-color:var(--acc);margin:0;flex:0 0 auto}
+fieldset{border:2px solid var(--line);border-radius:14px;padding:.5rem .9rem .6rem;margin:.85rem 0}
+legend{font-weight:700;padding:0 .3rem}
+progress{width:100%;height:.9rem;accent-color:var(--acc)}
+details{margin:.85rem 0}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+
+/* Angre-linje: blir stående til neste handling, ingen tidsfrist (2.2.1) */
+.undo{display:flex;flex-wrap:wrap;gap:.5rem .75rem;align-items:center;justify-content:space-between;
+  background:var(--surf2);border-radius:14px;padding:.5rem .5rem .5rem 1rem;margin:.75rem 0}
+.undo[hidden]{display:none}
+
+footer{margin:2rem auto 2.5rem}
+footer p{margin:.35rem 0}
+
+@media (min-width:720px){
+  ul.items > li{flex-direction:row;align-items:center;justify-content:space-between;gap:1rem}
+  ul.items > li > .row{flex:0 0 auto}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (forced-colors:active){
+  nav button[aria-current="page"]{border:3px solid CanvasText}
+  .btn{border:2px solid ButtonText}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Hopp til hovedinnhold</a>
+<div id="status" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<header class="wrap">
+  <h1>GTD – Få ting gjort</h1>
+  <nav aria-label="Lister">
+    <ul id="nav"></ul>
+  </nav>
+</header>
+
+<main id="main" class="wrap" tabindex="-1">
+  <form id="capture" class="card" autocomplete="off" novalidate>
+    <label id="cap-lbl" class="lbl" for="cap-in">Fang det som tar plass i hodet ditt</label>
+    <span id="cap-hint" class="hint">Skriv én ting. Den havner i innboksen, så avklarer du den senere.</span>
+    <div class="row">
+      <input id="cap-in" type="text" aria-describedby="cap-hint cap-err" enterkeyhint="done">
+      <button type="submit" class="btn pri">Legg i innboks</button>
+    </div>
+    <p id="cap-err" class="err"></p>
+  </form>
+
+  <div id="undo" class="undo" hidden>
+    <span id="undo-msg"></span>
+    <button type="button" class="btn ghost small" data-act="undo">Angre</button>
+  </div>
+
+  <div id="view"></div>
+</main>
+
+<footer class="wrap meta">
+  <p>Dataene lagres bare i denne nettleseren. Ta sikkerhetskopi under Gjennomgang.</p>
+  <p><a href="../">Til Løft og løp</a></p>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+  var KEY='gtd-app-v1';
+  var CONTEXTS=['@Hjemme','@Jobb','@Telefon','@Ærender','@Datamaskin','@Når som helst'];
+  var VIEWS=[['inbox','Innboks'],['next','Neste handlinger'],['projects','Prosjekter'],['waiting','Venter på'],['someday','Kanskje senere'],['review','Gjennomgang']];
+  var TITLES={inbox:'Innboks',next:'Neste handlinger',projects:'Prosjekter',waiting:'Venter på',someday:'Kanskje senere',review:'Ukentlig gjennomgang'};
+  var REVIEW=['Tøm innboksen til null','Gå gjennom kalenderen og oppgaver for de siste og kommende to ukene','Gå gjennom hvert prosjekt og sjekk at det har en neste handling','Gå gjennom listen «Venter på»','Gå gjennom listen «Kanskje senere»','Fullfør eller slett det som er utdatert','Velg tre viktige ting for neste uke'];
+  var state={items:[],projects:[],review:{}};
+  var view='inbox', clarifyId=null, clarifyFrom=null;
+  var justDone={};   /* avhukede i denne visningen: blir stående gjennomstreket til du bytter liste */
+  var undoSnap=null;
+  var viewEl=document.getElementById('view');
+  var statusEl=document.getElementById('status');
+
+  function $(s){return document.querySelector(s);}
+  function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function announce(m){statusEl.textContent='';setTimeout(function(){statusEl.textContent=m;},60);}
+  function now(){return new Date().toISOString();}
+  function fmt(iso){try{return new Date(iso).toLocaleString('nb-NO',{dateStyle:'short',timeStyle:'short'});}catch(e){return '';}}
+  function load(){
+    try{
+      var r=localStorage.getItem(KEY);
+      if(r){var s=JSON.parse(r);state.items=s.items||[];state.projects=s.projects||[];state.review=s.review||{};}
+    }catch(e){}
+  }
+  function save(){
+    try{localStorage.setItem(KEY,JSON.stringify(state));}
+    catch(e){announce('Kunne ikke lagre i denne nettleseren. Endringen gjelder bare denne økten.');}
+  }
+  function find(id){return state.items.filter(function(i){return i.id===id;})[0];}
+  function byStatus(s){return state.items.filter(function(i){return i.status===s;});}
+  function count(s){return byStatus(s).length;}
+  function projName(id){var p=state.projects.filter(function(p){return p.id===id;})[0];return p?p.name:'';}
+  function reviewDone(){return REVIEW.filter(function(_,k){return !!state.review['r'+k];}).length;}
+
+  /* ---------- Angre (alternativ til bekreftelsesdialog, jf. 3.3.4) ---------- */
+  function snapshot(){return JSON.stringify(state);}
+  function offerUndo(msg,snap){
+    undoSnap=snap;
+    $('#undo-msg').textContent=msg;
+    $('#undo').hidden=false;
+    announce(msg+' Du kan angre.');
+  }
+  function clearUndo(){undoSnap=null;$('#undo').hidden=true;}
+
+  /* ---------- Fokus: hold plassen i listen etter at noe forsvinner (2.4.3) ---------- */
+  function focusAfterRemoval(idx){
+    var lis=viewEl.querySelectorAll('ul.items > li');
+    var li=lis[Math.min(idx,lis.length-1)];
+    var t=li&&li.querySelector('input,button');
+    if(t){t.focus();return;}
+    var hd=document.getElementById('vh'); if(hd) hd.focus();
+  }
+  function indexOfItemEl(id){
+    var lis=Array.prototype.slice.call(viewEl.querySelectorAll('ul.items > li'));
+    for(var k=0;k<lis.length;k++){if(lis[k].querySelector('[data-id="'+id+'"]')) return k;}
+    return 0;
+  }
+
+  /* ---------- Visninger ---------- */
+  function clarifyForm(c){
+    function opt(v,t,checked){return '<label class="opt"><input type="radio" name="kind" value="'+v+'"'+(checked?' checked':'')+'> '+t+'</label>';}
+    return '<section class="card" aria-labelledby="cl-h"><h3 id="cl-h">Avklar: <span class="txt">'+esc(c.text)+'</span></h3>'+
+      '<form id="clarify-form" data-id="'+c.id+'">'+
+      '<fieldset><legend>Hva er dette?</legend>'+
+        opt('twomin','Under 2 minutter: gjør det nå',false)+
+        opt('next','Handlingsbart: legg i neste handlinger',true)+
+        opt('waiting','Venter på noen eller noe annet',false)+
+        opt('someday','Kanskje senere',false)+
+        opt('trash','Ikke nødvendig: slett',false)+
+      '</fieldset>'+
+      '<div class="field"><label for="c-ctx">Kontekst</label><span id="c-ctx-h" class="hint">Brukes for neste handlinger.</span>'+
+        '<select id="c-ctx" name="ctx" aria-describedby="c-ctx-h">'+
+        CONTEXTS.map(function(x){return '<option>'+esc(x)+'</option>';}).join('')+'</select></div>'+
+      '<div class="field"><label for="c-proj">Prosjekt (valgfritt)</label><select id="c-proj" name="proj"><option value="">Ingen prosjekt</option>'+
+        state.projects.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>';}).join('')+'</select></div>'+
+      '<div class="field"><label for="c-note">Notat (valgfritt)</label><span id="c-note-h" class="hint">For eksempel hvem du venter på.</span>'+
+        '<input id="c-note" name="note" type="text" aria-describedby="c-note-h" value="'+esc(c.note||'')+'"></div>'+
+      '<div class="row"><button type="submit" class="btn pri">Lagre</button><button type="button" class="btn ghost" data-act="clarify-cancel">Avbryt</button></div>'+
+      '</form></section>';
+  }
+
+  function delBtn(i,label){
+    return '<button type="button" class="btn small danger" data-act="delete" data-id="'+i.id+'" aria-label="'+(label||'Slett')+': '+esc(i.text)+'">'+(label||'Slett')+'</button>';
+  }
+
+  function viewInbox(){
+    var items=byStatus('inbox');
+    var h='<h2 id="vh" tabindex="-1">Innboks</h2>';
+    h+='<p class="muted">'+(items.length===1?'1 ting':items.length+' ting')+' å avklare. Tøm innboksen til null ved hver gjennomgang.</p>';
+    var c=clarifyId?find(clarifyId):null;
+    if(c&&c.status==='inbox') h+=clarifyForm(c);
+    if(!items.length) return h+'<p class="empty">Innboksen er tom.</p>';
+    return h+'<ul class="items">'+items.map(function(i){
+      return '<li><div class="txt">'+esc(i.text)+'</div><div class="row">'+
+        '<button type="button" class="btn small" data-act="clarify" data-id="'+i.id+'" aria-label="Avklar: '+esc(i.text)+'"'+(clarifyId===i.id?' aria-expanded="true"':'')+'>Avklar</button>'+
+        delBtn(i)+'</div></li>';
+    }).join('')+'</ul>';
+  }
+
+  function checkItem(i){
+    var pn=projName(i.projectId), done=i.status==='done';
+    var info=[i.ctx,pn?'Prosjekt: '+pn:'',i.note].filter(Boolean).map(esc).join(' · ');
+    return '<li><div><div class="check'+(done?' is-done':'')+'"><input type="checkbox" id="cb-'+i.id+'" data-act="complete" data-id="'+i.id+'"'+(done?' checked':'')+
+      (info?' aria-describedby="in-'+i.id+'"':'')+'>'+
+      '<label for="cb-'+i.id+'">'+esc(i.text)+(done?'<span class="sr"> (fullført)</span>':'')+'</label></div>'+
+      (info?'<div class="meta" id="in-'+i.id+'">'+info+'</div>':'')+'</div>'+
+      '<div class="row">'+delBtn(i)+'</div></li>';
+  }
+
+  function viewNext(){
+    var items=state.items.filter(function(i){return i.status==='next'||(i.status==='done'&&justDone[i.id]);});
+    var h='<h2 id="vh" tabindex="-1">Neste handlinger</h2>';
+    h+='<p class="muted">Huk av når du har gjort noe. Det flyttes til Fullført når du bytter liste.</p>';
+    if(!items.length) return h+'<p class="empty">Ingen neste handlinger akkurat nå.</p>';
+    CONTEXTS.concat(['Uten kontekst']).forEach(function(ctx,k){
+      var list=items.filter(function(i){return (i.ctx||'Uten kontekst')===ctx;});
+      if(!list.length) return;
+      var open=list.filter(function(i){return i.status==='next';}).length;
+      h+='<section class="card" aria-labelledby="ctx-'+k+'"><h3 id="ctx-'+k+'">'+esc(ctx)+' ('+open+')</h3><ul class="items">'+list.map(checkItem).join('')+'</ul></section>';
+    });
+    return h;
+  }
+
+  function viewProjects(){
+    var h='<h2 id="vh" tabindex="-1">Prosjekter</h2>';
+    h+='<p class="muted">Et prosjekt er et resultat som krever mer enn ett steg. Hvert prosjekt trenger minst én neste handling.</p>';
+    h+='<form id="project-form" class="card" novalidate autocomplete="off"><div class="field"><label for="p-name">Nytt prosjekt</label>'+
+       '<div class="row"><input id="p-name" type="text" aria-describedby="p-name-err"><button type="submit" class="btn pri">Legg til</button></div>'+
+       '<p id="p-name-err" class="err"></p></div></form>';
+    if(!state.projects.length) h+='<p class="empty">Ingen prosjekter ennå.</p>';
+    var labels={next:'neste',waiting:'venter på',someday:'kanskje'};
+    state.projects.forEach(function(p){
+      var acts=state.items.filter(function(i){return i.projectId===p.id && i.status!=='done' && i.status!=='inbox';});
+      var nexts=acts.filter(function(i){return i.status==='next';}).length;
+      h+='<section class="card" aria-labelledby="ph-'+p.id+'"><h3 id="ph-'+p.id+'" class="txt">'+esc(p.name)+'</h3>';
+      if(!nexts) h+='<p class="warn"><span aria-hidden="true">! </span>Mangler neste handling</p>';
+      if(acts.length) h+='<ul class="items">'+acts.map(function(i){
+        return '<li><div class="txt">'+esc(i.text)+' <span class="meta">('+labels[i.status]+')</span></div></li>';
+      }).join('')+'</ul>';
+      h+='<form data-project="'+p.id+'" novalidate autocomplete="off"><div class="field"><label for="pa-'+p.id+'">Ny neste handling for '+esc(p.name)+'</label>'+
+         '<div class="row"><input id="pa-'+p.id+'" type="text" aria-describedby="pa-err-'+p.id+'"><button type="submit" class="btn small">Legg til</button></div>'+
+         '<p id="pa-err-'+p.id+'" class="err"></p></div></form>';
+      h+='<div class="row"><button type="button" class="btn small danger" data-act="del-project" data-id="'+p.id+'" aria-label="Slett prosjekt: '+esc(p.name)+'">Slett prosjekt</button></div></section>';
+    });
+    return h;
+  }
+
+  function viewPlain(status,desc){
+    var items=byStatus(status);
+    var h='<h2 id="vh" tabindex="-1">'+TITLES[status]+'</h2><p class="muted">'+desc+'</p>';
+    if(!items.length) return h+'<p class="empty">Ingen her.</p>';
+    return h+'<ul class="items">'+items.map(function(i){
+      var info=[i.note,i.projectId?'Prosjekt: '+projName(i.projectId):''].filter(Boolean).map(esc).join(' · ');
+      return '<li><div><div class="txt">'+esc(i.text)+'</div>'+(info?'<div class="meta">'+info+'</div>':'')+'</div>'+
+        '<div class="row">'+
+        '<button type="button" class="btn ghost small" data-act="activate" data-id="'+i.id+'" aria-label="Gjør aktiv: '+esc(i.text)+'">Gjør aktiv</button>'+
+        '<button type="button" class="btn ghost small" data-act="done" data-id="'+i.id+'" aria-label="Fullfør: '+esc(i.text)+'">Fullfør</button>'+
+        delBtn(i)+'</div></li>';
+    }).join('')+'</ul>';
+  }
+
+  function viewReview(){
+    var done=reviewDone();
+    var h='<h2 id="vh" tabindex="-1">Ukentlig gjennomgang</h2>';
+    h+='<details><summary>Hva er GTD?</summary><p>Fang alt i innboksen, avklar hva hver ting er, organiser det i lister, gjennomgå jevnlig, og gjør det neste. Gjennomgangen er det som gjør systemet pålitelig.</p></details>';
+    h+='<p id="rev-lbl"><span id="rev-prog">'+done+' av '+REVIEW.length+'</span> steg fullført</p>';
+    h+='<progress id="rev-bar" max="'+REVIEW.length+'" value="'+done+'" aria-labelledby="rev-lbl"></progress>';
+    h+='<section class="card" aria-label="Sjekkliste for gjennomgangen"><ul class="items">'+REVIEW.map(function(t,k){
+      var id='rv'+k;
+      return '<li><div class="check"><input type="checkbox" id="'+id+'" data-review="r'+k+'"'+(state.review['r'+k]?' checked':'')+'>'+
+        '<label for="'+id+'">'+esc(t)+'</label></div></li>';
+    }).join('')+'</ul>'+
+    '<div class="row"><button type="button" class="btn ghost small" data-act="review-reset">Nullstill gjennomgangen</button></div></section>';
+
+    h+='<h3>Oversikt</h3><ul>'+
+      '<li>Innboks: '+count('inbox')+'</li><li>Neste handlinger: '+count('next')+'</li>'+
+      '<li>Venter på: '+count('waiting')+'</li><li>Kanskje senere: '+count('someday')+'</li>'+
+      '<li>Prosjekter: '+state.projects.length+'</li></ul>';
+
+    var doneItems=byStatus('done').sort(function(a,b){return (b.doneAt||'')>(a.doneAt||'')?1:-1;});
+    h+='<h3>Fullført ('+doneItems.length+')</h3>';
+    if(!doneItems.length) h+='<p class="empty">Ingen fullførte ennå.</p>';
+    else{
+      if(doneItems.length>20) h+='<p class="meta">Viser de 20 siste.</p>';
+      h+='<ul class="items">'+doneItems.slice(0,20).map(function(i){
+        return '<li><div class="txt">'+esc(i.text)+'</div><div class="meta">'+esc(fmt(i.doneAt))+'</div></li>';
+      }).join('')+'</ul>';
+      h+='<div class="row"><button type="button" class="btn small danger" data-act="clear-done">Tøm fullførte</button></div>';
+    }
+
+    h+='<h3>Sikkerhetskopi</h3><p class="muted">Lagre alt som en fil, eller hent inn en fil du har lagret. Innhenting legger til det som mangler og overskriver ingenting.</p>'+
+      '<div class="row"><button type="button" class="btn ghost small" data-act="export">Last ned sikkerhetskopi</button>'+
+      '<button type="button" class="btn ghost small" data-act="import">Hent inn sikkerhetskopi</button>'+
+      '<input id="imp" type="file" accept="application/json,.json" hidden></div>';
+    return h;
+  }
+
+  var VIEWFN={
+    inbox:viewInbox,
+    next:viewNext,
+    projects:viewProjects,
+    waiting:function(){return viewPlain('waiting','Ting du venter på fra andre. Gå gjennom listen i hver gjennomgang.');},
+    someday:function(){return viewPlain('someday','Ideer og ting du ikke gjør nå, men kanskje en dag.');},
+    review:viewReview
+  };
+
+  function render(focusHeading){
+    viewEl.innerHTML=VIEWFN[view]();
+    document.title=TITLES[view]+' – GTD';
+    $('#nav').innerHTML=VIEWS.map(function(v){
+      var k=v[0];
+      var n=k==='projects'?state.projects.length:(k==='review'?null:count(k));
+      return '<li><button type="button" data-view="'+k+'"'+(k===view?' aria-current="page"':'')+'>'+v[1]+(n!=null?' ('+n+')':'')+'</button></li>';
+    }).join('');
+    if(focusHeading){var hd=document.getElementById('vh'); if(hd) hd.focus();}
+  }
+
+  function updateReview(){
+    var n=reviewDone();
+    var bar=document.getElementById('rev-bar'), t=document.getElementById('rev-prog');
+    if(bar) bar.value=n;
+    if(t) t.textContent=n+' av '+REVIEW.length;
+    announce(n===REVIEW.length?'Gjennomgangen er ferdig.':n+' av '+REVIEW.length+' steg fullført.');
+  }
+
+  function showErr(input,errEl,msg){
+    input.setAttribute('aria-invalid','true');
+    errEl.textContent=msg;
+    input.focus();
+  }
+  function clearErr(input,errEl){input.removeAttribute('aria-invalid');if(errEl)errEl.textContent='';}
+
+  /* ---------- Sikkerhetskopi ---------- */
+  function exportData(){
+    var blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='gtd-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+    announce('Sikkerhetskopien er lastet ned.');
+  }
+  function importData(file){
+    var r=new FileReader();
+    r.onload=function(){
+      try{
+        var s=JSON.parse(r.result), added=0;
+        var ids={};state.items.forEach(function(i){ids[i.id]=1;});
+        (s.items||[]).forEach(function(i){if(i&&i.id&&i.text&&!ids[i.id]){state.items.push(i);added++;}});
+        var pids={};state.projects.forEach(function(p){pids[p.id]=1;});
+        (s.projects||[]).forEach(function(p){if(p&&p.id&&p.name&&!pids[p.id]){state.projects.push(p);added++;}});
+        save();render(false);
+        announce(added?'Hentet inn '+added+' nye.':'Ingenting nytt i filen.');
+        var b=$('[data-act="import"]'); if(b) b.focus();
+      }catch(e){announce('Filen kunne ikke leses. Velg en sikkerhetskopi fra denne appen.');}
+    };
+    r.readAsText(file);
+  }
+
+  /* ---------- Hendelser ---------- */
+  document.addEventListener('click',function(e){
+    var t=e.target.closest('[data-view],[data-act]');
+    if(!t) return;
+    if(t.hasAttribute('data-view')){
+      view=t.getAttribute('data-view'); clarifyId=null; justDone={}; clearUndo(); render(true); return;
+    }
+    var act=t.getAttribute('data-act'), id=t.getAttribute('data-id'), snap, idx;
+    if(act==='undo'){
+      if(undoSnap){var s=JSON.parse(undoSnap);state.items=s.items;state.projects=s.projects;state.review=s.review||{};save();}
+      clearUndo(); render(true); announce('Angret.');
+      return;
+    }
+    if(act!=='clarify'&&act!=='clarify-cancel') clearUndo();
+    if(act==='clarify'){
+      clarifyId=id; clarifyFrom=id; render(false);
+      var r=document.querySelector('#clarify-form input[name="kind"]:checked');
+      if(r) r.focus();
+    } else if(act==='clarify-cancel'){
+      clarifyId=null; render(false);
+      var back=viewEl.querySelector('[data-act="clarify"][data-id="'+clarifyFrom+'"]'); if(back) back.focus();
+    } else if(act==='delete'){
+      var it=find(id); if(!it) return;
+      snap=snapshot(); idx=indexOfItemEl(id);
+      state.items=state.items.filter(function(i){return i.id!==id;});
+      if(clarifyId===id) clarifyId=null;
+      save(); render(false); offerUndo('Slettet «'+it.text+'».',snap); focusAfterRemoval(idx);
+    } else if(act==='done'||act==='activate'){
+      var it2=find(id); if(!it2) return;
+      snap=snapshot(); idx=indexOfItemEl(id);
+      if(act==='done'){it2.status='done';it2.doneAt=now();}
+      else{it2.status='next';}
+      save(); render(false);
+      offerUndo((act==='done'?'Fullført: ':'Lagt i neste handlinger: ')+'«'+it2.text+'».',snap);
+      focusAfterRemoval(idx);
+    } else if(act==='del-project'){
+      var p=state.projects.filter(function(p){return p.id===id;})[0]; if(!p) return;
+      snap=snapshot();
+      state.projects=state.projects.filter(function(p){return p.id!==id;});
+      state.items.forEach(function(i){if(i.projectId===id) i.projectId=null;});
+      save(); render(true); offerUndo('Prosjektet «'+p.name+'» er slettet. Handlingene ligger fortsatt i listene.',snap);
+    } else if(act==='clear-done'){
+      snap=snapshot();
+      var n=count('done');
+      state.items=state.items.filter(function(i){return i.status!=='done';});
+      save(); render(true); offerUndo('Tømte '+n+' fullførte.',snap);
+    } else if(act==='review-reset'){
+      snap=snapshot();
+      state.review={}; save(); render(false); offerUndo('Gjennomgangen er nullstilt.',snap);
+      var f=document.getElementById('rv0'); if(f) f.focus();
+    } else if(act==='export'){
+      exportData();
+    } else if(act==='import'){
+      var fi=document.getElementById('imp'); if(fi) fi.click();
+    }
+  });
+
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&clarifyId&&e.target.closest&&e.target.closest('#clarify-form')){
+      e.preventDefault();
+      var c=document.querySelector('[data-act="clarify-cancel"]'); if(c) c.click();
+    }
+  });
+
+  document.addEventListener('change',function(e){
+    var t=e.target;
+    if(t.matches('input[data-act="complete"]')){
+      /* Avhuking endrer ikke konteksten (3.2.2): punktet blir stående og fokus blir på boksen. */
+      var it=find(t.getAttribute('data-id')); if(!it) return;
+      if(t.checked){it.status='done';it.doneAt=now();justDone[it.id]=1;announce('Fullført: '+it.text);}
+      else{it.status='next';delete it.doneAt;delete justDone[it.id];announce('Ikke fullført: '+it.text);}
+      save();
+      var row=t.closest('.check'); if(row) row.classList.toggle('is-done',t.checked);
+      var lbl=row&&row.querySelector('label');
+      if(lbl){var s=lbl.querySelector('.sr');if(t.checked&&!s)lbl.insertAdjacentHTML('beforeend','<span class="sr"> (fullført)</span>');if(!t.checked&&s)s.remove();}
+      var navBtn=$('[data-view="next"]'); if(navBtn) navBtn.textContent='Neste handlinger ('+count('next')+')';
+    } else if(t.hasAttribute('data-review')){
+      state.review[t.getAttribute('data-review')]=t.checked;
+      save(); updateReview();
+    } else if(t.id==='imp'&&t.files&&t.files[0]){
+      importData(t.files[0]); t.value='';
+    }
+  });
+
+  document.addEventListener('input',function(e){
+    var t=e.target;
+    if(t.getAttribute('aria-invalid')==='true'&&t.value.trim()){
+      var d=(t.getAttribute('aria-describedby')||'').split(' ');
+      clearErr(t,document.getElementById(d[d.length-1]));
+    }
+  });
+
+  document.addEventListener('submit',function(e){
+    var f=e.target;
+    e.preventDefault();
+    clearUndo();
+    if(f.id==='capture'){
+      var inp=document.getElementById('cap-in'), err=document.getElementById('cap-err');
+      var v=inp.value.trim();
+      if(!v){showErr(inp,err,'Skriv noe før du legger det i innboksen.');return;}
+      clearErr(inp,err);
+      state.items.push({id:uid(),text:v,status:'inbox',createdAt:now()});
+      save(); inp.value='';
+      if(view==='inbox') render(false); else { $('#nav').querySelector('[data-view="inbox"]').textContent='Innboks ('+count('inbox')+')'; }
+      announce('Lagt i innboksen: '+v);
+      inp.focus();
+    } else if(f.id==='clarify-form'){
+      var it=find(f.getAttribute('data-id')); if(!it) return;
+      var idx=indexOfItemEl(it.id);
+      var fd=new FormData(f);
+      var kind=fd.get('kind');
+      it.note=(fd.get('note')||'').toString().trim();
+      var msg;
+      if(kind==='trash'){
+        var snap=snapshot();
+        state.items=state.items.filter(function(i){return i!==it;});
+        clarifyId=null; save(); render(false); offerUndo('Slettet «'+it.text+'».',snap); focusAfterRemoval(idx); return;
+      } else if(kind==='twomin'){
+        it.status='done'; it.doneAt=now(); msg='Gjort: '+it.text;
+      } else {
+        it.projectId=(fd.get('proj')||'')||null;
+        if(kind==='someday'){it.status='someday'; msg='Lagt i kanskje senere.';}
+        else if(kind==='waiting'){it.status='waiting'; msg='Lagt i venter på.';}
+        else {it.status='next'; it.ctx=fd.get('ctx'); msg='Lagt i neste handlinger, '+it.ctx+'.';}
+      }
+      clarifyId=null; save(); render(false); announce(msg); focusAfterRemoval(idx);
+    } else if(f.id==='project-form'){
+      var pn=document.getElementById('p-name'), perr=document.getElementById('p-name-err');
+      var name=pn.value.trim();
+      if(!name){showErr(pn,perr,'Skriv et navn på prosjektet.');return;}
+      var pid=uid();
+      state.projects.push({id:pid,name:name,createdAt:now()});
+      save(); render(false); announce('Prosjekt lagt til: '+name+'. Legg til en neste handling.');
+      var pa=document.getElementById('pa-'+pid); if(pa) pa.focus();
+    } else if(f.hasAttribute('data-project')){
+      var pid2=f.getAttribute('data-project');
+      var pi=f.querySelector('input'), pe=f.querySelector('.err');
+      var txt=pi.value.trim();
+      if(!txt){showErr(pi,pe,'Skriv hva neste handling er.');return;}
+      state.items.push({id:uid(),text:txt,status:'next',ctx:'',projectId:pid2,createdAt:now()});
+      save(); render(false); announce('Neste handling lagt til: '+txt);
+      var again=document.getElementById('pa-'+pid2); if(again) again.focus();
+    }
+  });
+
+  load();
+  render(false);
+})();
+</script>
+</body>
+</html>
